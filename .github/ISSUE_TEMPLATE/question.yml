@@ -1,0 +1,35 @@
+name: ❓ Question
+description: Ask a question about the package
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before asking a question, please check:
+        - [Documentation](https://github.com/webmonks-technologies/laravel-2fa/wiki)
+        - [Existing Issues](https://github.com/webmonks-technologies/laravel-2fa/issues)
+        - [Discussions](https://github.com/webmonks-technologies/laravel-2fa/discussions)
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What would you like to know?
+      placeholder: How do I...?
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Provide context about what you're trying to achieve.
+      placeholder: I'm trying to...
+
+  - type: textarea
+    id: attempted
+    attributes:
+      label: What I've Tried
+      description: What have you already tried?
+      placeholder: I have tried...

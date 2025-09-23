@@ -4,7 +4,7 @@ Thank you for considering contributing to the Laravel 2FA package! This document
 
 ## Code of Conduct
 
-This project adheres to a code of conduct. By participating, you are expected to uphold this code. Please report unacceptable behavior to the project maintainers.
+This project adheres to a code of conduct. By participating, you are expected to uphold this code. Please report unacceptable behavior to darshan@webmonks.in.
 
 ## How Can I Contribute?
 
@@ -230,9 +230,28 @@ Contributors will be recognized in:
 
 If you have questions about contributing, please:
 
-1. Check existing documentation
-2. Search existing issues
-3. Create a new issue with the "question" label
-4. Join our community discussions
+1. Check the [Wiki documentation](https://github.com/webmonks-technologies/laravel-2fa/wiki)
+2. Search [existing issues](https://github.com/webmonks-technologies/laravel-2fa/issues)
+3. Create a new issue with the "question" label using our template
+4. Join our [community discussions](https://github.com/webmonks-technologies/laravel-2fa/discussions)
+5. Email us directly: darshan@webmonks.in
+
+## Issue Templates
+
+We have created specific issue templates to help you:
+
+- **🐛 Bug Report**: For reporting bugs with detailed reproduction steps
+- **🚀 Feature Request**: For suggesting new features or enhancements
+- **❓ Question**: For asking questions about usage or implementation
+
+Please use the appropriate template when creating issues to help us provide better support.
+
+## Community Guidelines
+
+- Be respectful and inclusive
+- Help others when you can
+- Follow our code of conduct
+- Provide constructive feedback
+- Test your changes thoroughly
 
 Thank you for contributing to Laravel 2FA! 🚀
