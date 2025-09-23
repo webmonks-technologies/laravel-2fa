@@ -799,7 +799,7 @@ LOG_LEVEL=debug
 
 - **Documentation**: [Complete documentation and examples](https://github.com/webmonks-technologies/laravel-2fa/wiki)
 - **Issues**: [Bug reports and feature requests](https://github.com/webmonks-technologies/laravel-2fa/issues)
-- **Discussions**: [Community help and questions](https://github.com/webmonks-technologies/laravel-2fa/discussions)
+- **Questions**: [GitHub Issues](https://github.com/webmonks-technologies/laravel-2fa/issues) with "question" label
 - **Security**: [Report security vulnerabilities](mailto:darshan@webmonks.in)
 
 ## Roadmap
