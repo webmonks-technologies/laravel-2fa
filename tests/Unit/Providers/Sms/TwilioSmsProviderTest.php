@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace WebMonks\Laravel2FA\Tests\Unit\Providers\Sms;
 
 use Mockery;
-use PHPUnit\Framework\TestCase;
+use WebMonks\Laravel2FA\Tests\UnitTestCase;
 use WebMonks\Laravel2FA\Exceptions\SmsProviderException;
 use WebMonks\Laravel2FA\Providers\Sms\TwilioSmsProvider;
 
-class TwilioSmsProviderTest extends TestCase
+class TwilioSmsProviderTest extends UnitTestCase
 {
     protected function tearDown(): void
     {
-        Mockery::close();
-        parent::tearDown();
+parent::tearDown();
     }
 
     public function test_provider_name_is_twilio(): void

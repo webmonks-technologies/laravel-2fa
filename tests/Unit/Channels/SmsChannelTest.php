@@ -7,17 +7,16 @@ namespace WebMonks\Laravel2FA\Tests\Unit\Channels;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Notifications\Notification;
 use Mockery;
-use PHPUnit\Framework\TestCase;
+use WebMonks\Laravel2FA\Tests\UnitTestCase;
 use WebMonks\Laravel2FA\Channels\SmsChannel;
 use WebMonks\Laravel2FA\Contracts\SmsProvider;
 use WebMonks\Laravel2FA\Exceptions\SmsProviderException;
 
-class SmsChannelTest extends TestCase
+class SmsChannelTest extends UnitTestCase
 {
     protected function tearDown(): void
     {
-        Mockery::close();
-        parent::tearDown();
+parent::tearDown();
     }
 
     public function test_channel_sends_notification_successfully(): void

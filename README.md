@@ -6,9 +6,9 @@
 [![PHP Version Require](https://img.shields.io/packagist/php-v/webmonks/laravel-2fa?style=flat-square)](https://packagist.org/packages/webmonks/laravel-2fa)
 [![License](https://img.shields.io/github/license/webmonks-technologies/laravel-2fa?style=flat-square)](https://github.com/webmonks-technologies/laravel-2fa/blob/main/LICENSE.md)
 
-**The definitive Laravel 2FA package with true plug-and-play architecture. Zero configuration required - works instantly with Laravel Mail, then scales to enterprise needs.**
+**The definitive Laravel 2FA package with true plug-and-play architecture. Zero configuration required - works instantly with Laravel Mail, then scales to enterprise needs with WhatsApp, Voice, Push Notifications, and custom delivery providers.**
 
-Transform your Laravel authentication from basic to bulletproof in 30 seconds. Unlike other 2FA packages that force you into rigid patterns, Laravel 2FA gives you the freedom to start simple and customize everything as your requirements evolve.
+Transform your Laravel authentication from basic to bulletproof in 30 seconds. Unlike other 2FA packages that force you into rigid patterns, Laravel 2FA v1.1 gives you the freedom to start simple and customize everything as your requirements evolve - now with global reach through WhatsApp, Voice calls, Push notifications, and intelligent fallback systems.
 
 ## Why Laravel 2FA?
 
@@ -22,20 +22,36 @@ Transform your Laravel authentication from basic to bulletproof in 30 seconds. U
 
 ## Key Features
 
-- **🔐 Complete 2FA Methods**: Email OTP (zero-config), SMS OTP, TOTP/Google Authenticator, Recovery Codes
-- **🛡️ Multi-Auth Guards**: Native support for web, admin, api, customer - any authentication guard
-- **📱 SMS Provider Flexibility**: Twilio, Vonage, AWS SNS with multi-provider fallback architecture
-- **🎛️ Device Trust Management**: Remember trusted devices with configurable expiration
-- **⚡ Advanced Security**: Rate limiting, encrypted storage, audit logging, brute force protection
-- **🔧 100% Customizable**: Override providers, templates, logic, UI - or use sensible defaults
-- **🧪 Thoroughly Tested**: 95%+ coverage with PestPHP for rock-solid reliability
-- **📦 Laravel 10, 11, 12+ Ready**: Modern Laravel compatibility with future-proof architecture
+### 🔐 Complete 2FA Methods
+- **Email OTP** (zero-config) - Works instantly with Laravel Mail
+- **SMS OTP** - Twilio, Vonage/Nexmo, AWS SNS with fallback chains
+- **WhatsApp OTP** - Twilio WhatsApp & WhatsApp Business API
+- **Voice Call OTP** - Multi-language voice calls with customizable voices
+- **Push Notifications** - FCM (Android/iOS/Web) & APNS (iOS) with approval workflows
+- **TOTP/Google Authenticator** - Time-based codes with QR generation
+- **Recovery Codes** - Secure backup authentication system
+
+### 🛡️ Enterprise Security
+- **Multi-Auth Guards**: Native support for web, admin, api, customer - any authentication guard
+- **Advanced Fallback System**: Multi-provider chains with intelligent failover
+- **Device Trust Management**: Remember trusted devices with configurable expiration
+- **Rate Limiting**: Brute force protection with configurable thresholds
+- **End-to-End Encryption**: All sensitive data encrypted at rest
+- **Comprehensive Audit Logging**: Track all 2FA events and security incidents
+
+### 🔧 Developer Experience
+- **True Plug & Play**: Works in 30 seconds with zero configuration
+- **100% Customizable**: Override providers, templates, logic, UI - or use sensible defaults
+- **Custom Delivery Providers**: Slack, Discord, Telegram integration examples
+- **Extensible Architecture**: Create custom providers for any delivery method
+- **95%+ Test Coverage**: Production-ready with PestPHP testing framework
+- **Laravel 10, 11, 12+ Ready**: Modern Laravel compatibility with future-proof architecture
 
 ## Requirements
 
 - **PHP**: 8.1+ minimum
 - **Laravel**: 10.0+ (supports 11.x, 12.x)
-- **Optional SMS**: Twilio SDK, Vonage, or AWS SNS for SMS functionality
+- **Optional Providers**: Twilio SDK, Vonage, AWS SNS, FCM, APNS for enhanced 2FA methods
 
 ## Quick Start (30 Seconds)
 
@@ -102,7 +118,19 @@ TwoFactor::generateCode($user, 'email'); // Sends via Laravel Mail
 TwoFactor::setPhoneNumber($user, '+15551234567');
 TwoFactor::enable($user, 'sms');
 
-// Day 90: Add TOTP for power users
+// Day 60: Add WhatsApp for global users
+TwoFactor::enable($user, 'whatsapp');
+TwoFactor::generateCode($user, 'whatsapp');
+
+// Day 90: Add Voice calls for accessibility
+TwoFactor::enable($user, 'voice');
+TwoFactor::generateCode($user, 'voice'); // Multi-language support
+
+// Day 120: Add Push notifications for mobile apps
+TwoFactor::enable($user, 'push');
+TwoFactor::registerPushDevice($user, $fcmToken, 'android');
+
+// Day 150: Add TOTP for power users
 TwoFactor::enable($user, 'totp');
 $qrCode = TwoFactor::getTotpQrCodeUrl($user);
 
@@ -278,6 +306,404 @@ TwoFactor::removeTrustedDevice($user, $deviceFingerprint);
 
 // Get all trusted devices
 $trustedDevices = TwoFactor::getTrustedDevices($user);
+```
+
+## New in v1.1: Advanced 2FA Methods
+
+Laravel 2FA v1.1 introduces powerful new authentication methods for enhanced security and global reach.
+
+### WhatsApp OTP
+
+Send verification codes via WhatsApp using Twilio WhatsApp or WhatsApp Business API.
+
+#### Configuration
+
+**For Twilio WhatsApp:**
+```bash
+# Install Twilio SDK
+composer require twilio/sdk
+```
+
+```env
+# .env
+TWO_FACTOR_WHATSAPP_ENABLED=true
+TWILIO_SID=your_account_sid
+TWILIO_TOKEN=your_auth_token
+TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+```
+
+**For WhatsApp Business API:**
+```env
+# .env
+TWO_FACTOR_WHATSAPP_ENABLED=true
+TWO_FACTOR_WHATSAPP_DRIVER=whatsapp_business
+WHATSAPP_BUSINESS_ACCESS_TOKEN=your_access_token
+WHATSAPP_BUSINESS_PHONE_NUMBER_ID=your_phone_number_id
+WHATSAPP_BUSINESS_API_VERSION=v18.0
+```
+
+#### Usage
+
+```php
+use WebMonks\Laravel2FA\Facades\TwoFactor;
+
+// Set user's WhatsApp number
+TwoFactor::setPhoneNumber($user, '+15551234567');
+
+// Enable WhatsApp 2FA
+TwoFactor::enable($user, 'whatsapp');
+
+// Generate and send WhatsApp code
+$sent = TwoFactor::generateCode($user, 'whatsapp');
+if ($sent) {
+    return response()->json(['message' => 'WhatsApp code sent successfully']);
+}
+
+// Verify WhatsApp code
+$isValid = TwoFactor::verifyCode($user, $request->input('code'), 'whatsapp');
+
+// Custom message template
+$messageTemplate = 'Your *{app_name}* verification code is: *{code}*\n\nExpires in {expiry_minutes} minutes. 🔐';
+```
+
+### Voice Call OTP
+
+Deliver verification codes via voice calls with multi-language support and customizable voices.
+
+#### Configuration
+
+```env
+# .env
+TWO_FACTOR_VOICE_ENABLED=true
+TWILIO_SID=your_account_sid
+TWILIO_TOKEN=your_auth_token
+TWILIO_VOICE_FROM=+15551234567
+
+# Voice settings
+TWO_FACTOR_VOICE_LANGUAGE=en-US
+TWO_FACTOR_VOICE_TYPE=woman
+TWO_FACTOR_VOICE_SPEED=1.0
+TWO_FACTOR_VOICE_REPEAT_COUNT=2
+```
+
+#### Usage
+
+```php
+// Enable voice call 2FA
+TwoFactor::enable($user, 'voice');
+
+// Generate and make voice call
+$called = TwoFactor::generateCode($user, 'voice');
+if ($called) {
+    return response()->json(['message' => 'Voice call initiated']);
+}
+
+// Verify voice code
+$isValid = TwoFactor::verifyCode($user, $request->input('code'), 'voice');
+
+// Supported languages and voices
+$languages = ['en-US', 'es-ES', 'fr-FR', 'de-DE', 'it-IT', 'pt-BR', 'ru-RU', 'ja-JP', 'ko-KR', 'zh-CN'];
+$voices = ['woman', 'man', 'alice']; // Alice supports more languages
+```
+
+### Additional SMS Providers
+
+Enhanced SMS support with Vonage (formerly Nexmo) and AWS SNS, plus intelligent fallback chains.
+
+#### Vonage/Nexmo Configuration
+
+```bash
+# Install Vonage SDK
+composer require vonage/client
+```
+
+```env
+# .env
+TWO_FACTOR_SMS_ENABLED=true
+TWO_FACTOR_SMS_DRIVER=vonage
+VONAGE_API_KEY=your_api_key
+VONAGE_API_SECRET=your_api_secret
+VONAGE_FROM=YourApp
+```
+
+#### AWS SNS Configuration
+
+```bash
+# Install AWS SDK
+composer require aws/aws-sdk-php
+```
+
+```env
+# .env
+TWO_FACTOR_SMS_ENABLED=true
+TWO_FACTOR_SMS_DRIVER=aws-sns
+AWS_ACCESS_KEY_ID=your_access_key
+AWS_SECRET_ACCESS_KEY=your_secret_key
+AWS_DEFAULT_REGION=us-east-1
+AWS_SNS_SENDER_ID=YourApp
+```
+
+#### SMS Provider Fallback
+
+Configure fallback chains for maximum reliability:
+
+```php
+// config/two-factor.php
+'sms' => [
+    'driver' => 'twilio',
+    'fallback_drivers' => ['vonage', 'aws-sns'], // Fallback order
+
+    // Additional fallback settings
+    'fallback_delay' => 30, // Wait 30s before trying fallback
+    'max_fallback_attempts' => 2,
+],
+```
+
+```php
+// Usage remains the same - fallback is automatic
+TwoFactor::generateCode($user, 'sms'); // Will try Twilio → Vonage → AWS SNS
+```
+
+### Push Notifications
+
+Implement push notification-based 2FA with approval workflows for mobile applications.
+
+#### FCM (Firebase Cloud Messaging) Configuration
+
+```env
+# .env
+TWO_FACTOR_PUSH_ENABLED=true
+TWO_FACTOR_PUSH_DRIVER=fcm
+FCM_SERVER_KEY=your_server_key
+FCM_SENDER_ID=your_sender_id
+FCM_PROJECT_ID=your_project_id
+FCM_CREDENTIALS_FILE=/path/to/service-account.json
+```
+
+#### APNS (Apple Push Notification) Configuration
+
+```env
+# .env
+TWO_FACTOR_PUSH_ENABLED=true
+TWO_FACTOR_PUSH_DRIVER=apns
+APNS_KEY_ID=your_key_id
+APNS_TEAM_ID=your_team_id
+APNS_APP_BUNDLE_ID=com.yourapp.bundle
+APNS_PRIVATE_KEY_PATH=/path/to/AuthKey_XXXXX.p8
+APNS_PRODUCTION=false
+```
+
+#### Push Notification Usage
+
+```php
+// Register user's push device
+TwoFactor::registerPushDevice($user, $fcmToken, 'android', [
+    'device_name' => 'John\'s iPhone',
+    'device_model' => 'iPhone 13',
+    'app_version' => '1.2.0',
+]);
+
+// Enable push 2FA
+TwoFactor::enable($user, 'push');
+
+// Send push notification for approval
+$sent = TwoFactor::generateCode($user, 'push');
+if ($sent) {
+    return response()->json([
+        'message' => 'Push notification sent',
+        'timeout' => 300, // 5 minutes to approve
+    ]);
+}
+
+// Check approval status
+$isApproved = TwoFactor::isPushApproved($user, $challengeId);
+
+// Approve push notification (from mobile app)
+TwoFactor::approvePushChallenge($user, $challengeId, [
+    'biometric_used' => true,
+    'location' => ['lat' => 37.7749, 'lng' => -122.4194],
+    'device_info' => ['battery' => 85, 'network' => 'wifi'],
+]);
+
+// Deny push notification
+TwoFactor::denyPushChallenge($user, $challengeId, 'User denied');
+```
+
+### Custom Delivery Providers
+
+Extend Laravel 2FA with custom delivery methods like Slack, Discord, or Telegram.
+
+#### Slack Integration Example
+
+```env
+# .env
+TWO_FACTOR_CUSTOM_DELIVERY_ENABLED=true
+SLACK_2FA_WEBHOOK_URL=https://hooks.slack.com/services/xxx/yyy/zzz
+SLACK_2FA_CHANNEL=#security
+SLACK_2FA_USERNAME=2FA Bot
+```
+
+```php
+// Create custom Slack provider
+class SlackTwoFactorProvider extends AbstractCustomProvider
+{
+    public function send(string $to, string $message, array $options = []): bool
+    {
+        $payload = [
+            'channel' => $this->config['channel'] ?? '#security',
+            'username' => $this->config['username'] ?? '2FA Bot',
+            'text' => "🔐 2FA Code for {$to}: `{$message}`",
+            'icon_emoji' => ':lock:',
+        ];
+
+        return Http::post($this->config['webhook_url'], $payload)->successful();
+    }
+}
+
+// Register in service provider
+$this->app->bind('two-factor.custom.slack', SlackTwoFactorProvider::class);
+
+// Usage
+TwoFactor::enableCustomDelivery($user, 'slack', ['channel' => '@john.doe']);
+TwoFactor::generateCode($user, 'slack');
+```
+
+#### Discord Integration Example
+
+```env
+# .env
+DISCORD_2FA_WEBHOOK_URL=https://discord.com/api/webhooks/xxx/yyy
+DISCORD_2FA_USERNAME=2FA Bot
+```
+
+```php
+class DiscordTwoFactorProvider extends AbstractCustomProvider
+{
+    public function send(string $to, string $message, array $options = []): bool
+    {
+        $payload = [
+            'username' => $this->config['username'] ?? '2FA Bot',
+            'content' => "🔒 **2FA Verification Code**\nUser: {$to}\nCode: `{$message}`\n⏰ Expires in 10 minutes",
+            'embeds' => [[
+                'color' => 0x00ff00,
+                'title' => '🔐 Two-Factor Authentication',
+                'description' => "Your verification code: **{$message}**",
+                'timestamp' => now()->toISOString(),
+            ]],
+        ];
+
+        return Http::post($this->config['webhook_url'], $payload)->successful();
+    }
+}
+```
+
+#### Telegram Bot Integration
+
+```env
+# .env
+TELEGRAM_BOT_TOKEN=your_bot_token
+TELEGRAM_CHAT_ID=your_chat_id
+```
+
+```php
+class TelegramTwoFactorProvider extends AbstractCustomProvider
+{
+    public function send(string $to, string $message, array $options = []): bool
+    {
+        $payload = [
+            'chat_id' => $this->config['chat_id'],
+            'text' => "🔐 *2FA Verification Code*\n\nUser: {$to}\nCode: `{$message}`\n\n⏰ Expires in 10 minutes",
+            'parse_mode' => 'Markdown',
+            'reply_markup' => json_encode([
+                'inline_keyboard' => [[
+                    ['text' => '✅ Approved', 'callback_data' => "approve_{$message}"],
+                    ['text' => '❌ Deny', 'callback_data' => "deny_{$message}"],
+                ]],
+            ]),
+        ];
+
+        $url = "https://api.telegram.org/bot{$this->config['bot_token']}/sendMessage";
+        return Http::post($url, $payload)->successful();
+    }
+}
+```
+
+### Advanced Fallback Configuration
+
+Configure sophisticated fallback chains for maximum delivery reliability.
+
+```php
+// config/two-factor.php
+'custom_delivery' => [
+    'fallback_chain' => [
+        'enabled' => true,
+        'primary_to_fallback_delay' => 30, // seconds
+        'chains' => [
+            // SMS fallback chain
+            'sms_fallback' => ['sms', 'whatsapp', 'voice', 'email'],
+
+            // Email fallback chain
+            'email_fallback' => ['email', 'push'],
+
+            // Push fallback chain
+            'push_fallback' => ['push', 'sms', 'email'],
+
+            // Custom enterprise chain
+            'enterprise_fallback' => ['push', 'whatsapp', 'voice', 'slack', 'email'],
+        ],
+    ],
+],
+```
+
+```php
+// Automatic fallback usage
+TwoFactor::enableFallbackChain($user, 'enterprise_fallback');
+TwoFactor::generateCode($user, 'sms'); // Will try entire enterprise chain if needed
+```
+
+### Environment Variables for v1.1 Features
+
+```env
+# WhatsApp Configuration
+TWO_FACTOR_WHATSAPP_ENABLED=false
+TWO_FACTOR_WHATSAPP_DRIVER=twilio
+TWILIO_WHATSAPP_FROM=whatsapp:+14155238886
+WHATSAPP_BUSINESS_ACCESS_TOKEN=your_token
+WHATSAPP_BUSINESS_PHONE_NUMBER_ID=your_phone_id
+
+# Voice Call Configuration
+TWO_FACTOR_VOICE_ENABLED=false
+TWILIO_VOICE_FROM=+15551234567
+TWO_FACTOR_VOICE_LANGUAGE=en-US
+TWO_FACTOR_VOICE_TYPE=woman
+TWO_FACTOR_VOICE_SPEED=1.0
+
+# Additional SMS Providers
+TWO_FACTOR_SMS_DRIVER=twilio
+TWO_FACTOR_SMS_FALLBACK_DRIVERS=vonage,aws-sns
+VONAGE_API_KEY=your_api_key
+VONAGE_API_SECRET=your_api_secret
+AWS_SNS_SENDER_ID=YourApp
+
+# Push Notifications
+TWO_FACTOR_PUSH_ENABLED=false
+TWO_FACTOR_PUSH_DRIVER=fcm
+FCM_SERVER_KEY=your_server_key
+FCM_PROJECT_ID=your_project_id
+APNS_KEY_ID=your_key_id
+APNS_TEAM_ID=your_team_id
+APNS_APP_BUNDLE_ID=com.yourapp.bundle
+
+# Custom Delivery
+TWO_FACTOR_CUSTOM_DELIVERY_ENABLED=false
+SLACK_2FA_WEBHOOK_URL=https://hooks.slack.com/services/xxx
+DISCORD_2FA_WEBHOOK_URL=https://discord.com/api/webhooks/xxx
+TELEGRAM_BOT_TOKEN=your_bot_token
+TELEGRAM_CHAT_ID=your_chat_id
+
+# Advanced Settings
+TWO_FACTOR_FALLBACK_CHAIN_ENABLED=false
+TWO_FACTOR_FALLBACK_DELAY=30
 ```
 
 ## Multi-Auth Guard Support
@@ -483,7 +909,7 @@ When 2FA is required, the middleware returns:
 {
     "message": "Two-factor authentication required",
     "error": "two_factor_required",
-    "available_methods": ["email", "sms", "totp"],
+    "available_methods": ["email", "sms", "whatsapp", "voice", "push", "totp"],
     "challenge_url": "/api/two-factor/challenge"
 }
 ```
@@ -494,7 +920,7 @@ When 2FA is required, the middleware returns:
 // Generate codes via API
 POST /api/two-factor/generate
 {
-    "method": "email"
+    "method": "email" // or "sms", "whatsapp", "voice", "push", "totp"
 }
 
 // Verify codes via API
@@ -502,6 +928,14 @@ POST /api/two-factor/verify
 {
     "code": "123456",
     "method": "email"
+}
+
+// Push notification approval API
+POST /api/two-factor/push/approve
+{
+    "challenge_id": "uuid-challenge-id",
+    "approved": true,
+    "biometric_used": true
 }
 
 // Get user 2FA status
@@ -786,13 +1220,146 @@ php artisan tinker
 date_default_timezone_set('UTC');
 ```
 
+#### WhatsApp Issues
+
+```php
+// Test WhatsApp provider credentials
+php artisan tinker
+> config('two-factor.whatsapp.drivers.twilio')
+
+// Check WhatsApp sandbox setup (Twilio)
+> TwoFactor::testWhatsAppProvider('twilio')
+
+// Verify WhatsApp Business API credentials
+> Http::get('https://graph.facebook.com/v18.0/{phone-number-id}', [
+    'access_token' => config('two-factor.whatsapp.drivers.whatsapp_business.access_token')
+]);
+```
+
+**Common WhatsApp Issues:**
+- **Sandbox not configured**: Ensure WhatsApp sandbox is properly set up in Twilio Console
+- **Business API not approved**: WhatsApp Business API requires Meta approval for production
+- **Invalid phone format**: WhatsApp requires E.164 format (`+1234567890`)
+- **Template violations**: Messages must follow WhatsApp template policies
+
+#### Voice Call Issues
+
+```php
+// Test voice provider
+> TwoFactor::testVoiceProvider('twilio')
+
+// Check voice capabilities for phone number
+> TwoFactor::checkVoiceCapabilities('+15551234567')
+
+// Test TwiML generation
+> TwoFactor::generateVoiceTwiML('123456', ['language' => 'en-US'])
+```
+
+**Common Voice Issues:**
+- **Number not voice-enabled**: Some numbers don't support voice calls
+- **Language not supported**: Check available languages for your region
+- **Audio quality issues**: Adjust speed and voice type settings
+- **International restrictions**: Some countries have voice calling restrictions
+
+#### Push Notification Issues
+
+```php
+// Test FCM credentials
+> TwoFactor::testFCMProvider()
+
+// Test APNS connection
+> TwoFactor::testAPNSProvider()
+
+// Check device registration
+> TwoFactor::checkPushDeviceRegistration($user, $deviceToken)
+
+// Validate push payload
+> TwoFactor::validatePushPayload($payload)
+```
+
+**Common Push Issues:**
+- **Invalid FCM server key**: Ensure server key matches project
+- **APNS certificate expired**: Check certificate validity
+- **Device token invalid**: Tokens expire and need refresh
+- **Network issues**: Push services require stable internet connection
+- **App not in foreground**: Some systems require app to be active
+
+#### SMS Provider Fallback Issues
+
+```php
+// Test fallback chain
+> TwoFactor::testSMSFallbackChain(['twilio', 'vonage', 'aws-sns'])
+
+// Check provider status
+> TwoFactor::checkProviderStatus('vonage')
+> TwoFactor::checkProviderStatus('aws-sns')
+
+// View fallback logs
+> TwoFactor::getFallbackLogs($user, 'sms')
+```
+
+**Common Fallback Issues:**
+- **All providers failing**: Check network connectivity and credentials
+- **Infinite fallback loops**: Ensure fallback_drivers doesn't include primary driver
+- **Quota exceeded**: Monitor usage limits for each provider
+- **Configuration mismatch**: Verify each provider's required settings
+
+#### Custom Delivery Provider Issues
+
+```php
+// Test Slack webhook
+> Http::post(config('two-factor.custom_delivery.providers.slack.webhook_url'), [
+    'text' => 'Test message from Laravel 2FA'
+]);
+
+// Test Discord webhook
+> TwoFactor::testCustomProvider('discord')
+
+// Test Telegram bot
+> TwoFactor::testTelegramBot()
+```
+
+**Common Custom Provider Issues:**
+- **Webhook URL invalid**: Verify webhook URLs are accessible
+- **Authentication failed**: Check API keys and tokens
+- **Rate limiting**: Custom providers may have rate limits
+- **Message formatting**: Some providers require specific message formats
+
 ### Debug Mode
 
 ```env
-# Enable detailed logging
+# Enable detailed logging for all new features
 TWO_FACTOR_LOGGING_ENABLED=true
 TWILIO_DEBUG=true
+TWILIO_WHATSAPP_DEBUG=true
+TWILIO_VOICE_DEBUG=true
+FCM_DEBUG=true
+APNS_DEBUG=true
+VONAGE_DEBUG=true
+AWS_SNS_DEBUG=true
 LOG_LEVEL=debug
+
+# Enable test modes
+TWO_FACTOR_WHATSAPP_TESTING=true
+TWO_FACTOR_VOICE_TESTING=true
+TWO_FACTOR_PUSH_TESTING=true
+TWO_FACTOR_SMS_TESTING=true
+```
+
+### Monitoring & Analytics
+
+```php
+// Monitor delivery success rates
+$stats = TwoFactor::getDeliveryStats($user, 'last_30_days');
+
+// Track provider performance
+$performance = TwoFactor::getProviderPerformance(['twilio', 'vonage', 'fcm']);
+
+// Get fallback usage statistics
+$fallbackStats = TwoFactor::getFallbackStatistics();
+
+// Monitor costs (if cost tracking enabled)
+$costs = TwoFactor::getCostAnalysis('this_month');
 ```
 
 ### Support Channels
@@ -804,17 +1371,26 @@ LOG_LEVEL=debug
 
 ## Roadmap
 
-### Version 1.1 (Q1 2025)
-- **WhatsApp OTP**: WhatsApp Business API integration
-- **Push Notifications**: FCM/APNS support
-- **Admin Dashboard**: Web UI for 2FA management
-- **Enhanced Analytics**: Usage statistics and metrics
+### ✅ Version 1.1 (Released - January 2025)
+- **✅ WhatsApp OTP**: Twilio WhatsApp & WhatsApp Business API integration
+- **✅ Voice Call OTP**: Multi-language voice calls with Twilio
+- **✅ Additional SMS Providers**: Vonage/Nexmo & AWS SNS support
+- **✅ Push Notifications**: FCM (Android/iOS/Web) & APNS (iOS) support
+- **✅ Custom Delivery Providers**: Slack, Discord, Telegram integration examples
+- **✅ Advanced Fallback System**: Multi-provider fallback chains
+- **✅ Enhanced Security**: Improved rate limiting and monitoring
 
-### Version 2.0 (Q2 2025)
-- **WebAuthn/FIDO2**: Hardware security keys (YubiKey)
+### Version 1.2 (Q2 2025)
+- **Admin Dashboard**: Web UI for 2FA management and analytics
+- **Enhanced Analytics**: Usage statistics, success rates, and cost tracking
+- **Backup Authentication**: Hardware security keys (WebAuthn/FIDO2)
+- **Mobile SDK**: React Native and Flutter SDK for push notifications
+
+### Version 2.0 (Q3 2025)
 - **Biometric Support**: Touch ID, Face ID integration
-- **Risk-Based Auth**: AI-powered adaptive authentication
+- **Risk-Based Authentication**: AI-powered adaptive authentication
 - **Multi-Tenant Support**: SaaS application features
+- **Advanced Audit**: Compliance reporting and forensic analysis
 
 ## Contributing
 

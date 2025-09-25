@@ -6,6 +6,7 @@ We take security seriously and actively maintain security updates for the follow
 
 | Version | Supported          |
 | ------- | ------------------ |
+| 1.1.x   | :white_check_mark: |
 | 1.0.x   | :white_check_mark: |
 
 ## Reporting a Vulnerability
@@ -42,9 +43,9 @@ We request that you:
 
 ## Security Measures
 
-### Package Security Features
+### Package Security Features (v1.1)
 
-Our package implements several security measures:
+Laravel 2FA v1.1 implements comprehensive security measures including new enhancements:
 
 #### Data Protection
 - **Encryption**: All sensitive 2FA data (secrets, recovery codes) encrypted at rest
@@ -53,10 +54,12 @@ Our package implements several security measures:
 - **Key Management**: Proper Laravel encryption key usage
 
 #### Authentication Security
-- **Short Expiry**: Default 5-minute expiry for OTP codes
+- **Short Expiry**: Default 5-minute expiry for OTP codes (10 minutes for voice calls)
 - **Single Use**: All codes are single-use only
-- **Rate Limiting**: Configurable attempt limits and lockout periods
-- **Device Tracking**: IP and user agent validation for trusted devices
+- **Multi-Layer Rate Limiting**: Global, per-user, per-IP, and per-device rate limiting
+- **Enhanced Device Trust**: Advanced device fingerprinting with configurable expiration
+- **Provider Validation**: WhatsApp and Voice call sender verification
+- **Push Notification Security**: Biometric verification and device context validation
 
 #### Session Management
 - **Session Security**: Proper session invalidation and regeneration
@@ -133,12 +136,30 @@ try {
 TwoFactor::cleanupExpiredCodes(); // Run regularly via scheduler
 ```
 
-### SMS Security Considerations
+### Communication Security Considerations
 
+#### SMS Security
 - **Provider Security**: Use reputable SMS providers with proper security
 - **Message Content**: Never include sensitive data in SMS messages
 - **Phone Validation**: Always validate and sanitize phone numbers
-- **Provider Rotation**: Consider multiple providers for redundancy
+- **Provider Rotation**: Multiple providers with intelligent fallback
+
+#### WhatsApp Security
+- **Business API Validation**: Use official WhatsApp Business API when possible
+- **Message Templates**: Follow WhatsApp's security guidelines for templates
+- **Sender Verification**: Verify WhatsApp sender numbers are properly authenticated
+- **Rate Limiting**: Implement WhatsApp-specific rate limiting to prevent abuse
+
+#### Voice Call Security
+- **TTS Security**: Ensure voice synthesis doesn't leak sensitive information
+- **Call Validation**: Verify voice call completion before considering code delivered
+- **Language Selection**: Validate language codes to prevent injection attacks
+
+#### Push Notification Security
+- **Token Validation**: Validate device tokens before sending notifications
+- **Payload Encryption**: Encrypt sensitive data in push payloads
+- **Biometric Verification**: Require biometric verification for high-security approvals
+- **Device Context**: Include device and location context for security verification
 
 ## Known Security Considerations
 

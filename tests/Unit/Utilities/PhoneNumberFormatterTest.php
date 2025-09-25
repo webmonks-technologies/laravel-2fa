@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace WebMonks\Laravel2FA\Tests\Unit\Utilities;
 
-use PHPUnit\Framework\TestCase;
+use WebMonks\Laravel2FA\Tests\UnitTestCase;
 use WebMonks\Laravel2FA\Exceptions\InvalidPhoneNumberException;
 use WebMonks\Laravel2FA\Utilities\PhoneNumberFormatter;
 
-class PhoneNumberFormatterTest extends TestCase
+class PhoneNumberFormatterTest extends UnitTestCase
 {
     public function test_formats_us_phone_number_correctly(): void
     {

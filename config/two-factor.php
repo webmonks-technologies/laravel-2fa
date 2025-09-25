@@ -41,6 +41,9 @@ return [
     'enabled_methods' => [
         'email' => env('TWO_FACTOR_EMAIL_ENABLED', true),
         'sms' => env('TWO_FACTOR_SMS_ENABLED', false),
+        'whatsapp' => env('TWO_FACTOR_WHATSAPP_ENABLED', false),
+        'voice' => env('TWO_FACTOR_VOICE_ENABLED', false),
+        'push' => env('TWO_FACTOR_PUSH_ENABLED', false),
         'totp' => env('TWO_FACTOR_TOTP_ENABLED', true),
         'recovery_codes' => env('TWO_FACTOR_RECOVERY_CODES_ENABLED', true),
     ],
@@ -277,6 +280,212 @@ return [
             'fake_provider' => env('TWO_FACTOR_SMS_FAKE_PROVIDER', false),
             'test_phone_numbers' => env('TWO_FACTOR_SMS_TEST_NUMBERS', []), // Array of test numbers
             'bypass_verification' => env('TWO_FACTOR_SMS_BYPASS_VERIFICATION', false),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | WhatsApp OTP Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Configuration options for WhatsApp-based one-time passwords.
+    |
+    */
+
+    'whatsapp' => [
+        'enabled' => env('TWO_FACTOR_WHATSAPP_ENABLED', false),
+        'length' => env('TWO_FACTOR_WHATSAPP_OTP_LENGTH', 6),
+        'expire_minutes' => env('TWO_FACTOR_WHATSAPP_EXPIRE_MINUTES', 10),
+        'throttle_minutes' => env('TWO_FACTOR_WHATSAPP_THROTTLE_MINUTES', 1),
+        'max_attempts' => env('TWO_FACTOR_WHATSAPP_MAX_ATTEMPTS', 5),
+        'queue' => env('TWO_FACTOR_WHATSAPP_QUEUE', true),
+        'queue_name' => env('TWO_FACTOR_WHATSAPP_QUEUE_NAME', 'default'),
+        'throw_exceptions' => env('TWO_FACTOR_WHATSAPP_THROW_EXCEPTIONS', false),
+
+        'driver' => env('TWO_FACTOR_WHATSAPP_DRIVER', 'twilio'),
+
+        'message_template' => env('TWO_FACTOR_WHATSAPP_MESSAGE_TEMPLATE',
+            'Your {app_name} verification code is: *{code}*\n\nThis code expires in {expiry_minutes} minutes. Do not share this code with anyone.'
+        ),
+
+        'drivers' => [
+            'twilio' => [
+                'sid' => env('TWILIO_SID'),
+                'token' => env('TWILIO_TOKEN'),
+                'from' => env('TWILIO_WHATSAPP_FROM', 'whatsapp:+14155238886'),
+                'debug' => env('TWILIO_WHATSAPP_DEBUG', false),
+            ],
+            'whatsapp_business' => [
+                'access_token' => env('WHATSAPP_BUSINESS_ACCESS_TOKEN'),
+                'phone_number_id' => env('WHATSAPP_BUSINESS_PHONE_NUMBER_ID'),
+                'version' => env('WHATSAPP_BUSINESS_API_VERSION', 'v18.0'),
+                'debug' => env('WHATSAPP_BUSINESS_DEBUG', false),
+            ],
+        ],
+
+        'rate_limiting' => [
+            'per_phone_number' => [
+                'max_attempts' => env('TWO_FACTOR_WHATSAPP_RATE_LIMIT_PER_PHONE', 5),
+                'decay_minutes' => env('TWO_FACTOR_WHATSAPP_RATE_LIMIT_DECAY', 60),
+            ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Voice Call OTP Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Configuration options for voice call-based one-time passwords.
+    |
+    */
+
+    'voice' => [
+        'enabled' => env('TWO_FACTOR_VOICE_ENABLED', false),
+        'length' => env('TWO_FACTOR_VOICE_OTP_LENGTH', 6),
+        'expire_minutes' => env('TWO_FACTOR_VOICE_EXPIRE_MINUTES', 10),
+        'throttle_minutes' => env('TWO_FACTOR_VOICE_THROTTLE_MINUTES', 2),
+        'max_attempts' => env('TWO_FACTOR_VOICE_MAX_ATTEMPTS', 3),
+        'queue' => env('TWO_FACTOR_VOICE_QUEUE', true),
+        'queue_name' => env('TWO_FACTOR_VOICE_QUEUE_NAME', 'default'),
+        'throw_exceptions' => env('TWO_FACTOR_VOICE_THROW_EXCEPTIONS', false),
+
+        'driver' => env('TWO_FACTOR_VOICE_DRIVER', 'twilio'),
+
+        'message_template' => env('TWO_FACTOR_VOICE_MESSAGE_TEMPLATE',
+            'Hello, your {app_name} verification code is: {code}. I repeat, your verification code is: {code}. This code expires in {expiry_minutes} minutes.'
+        ),
+
+        'voice_settings' => [
+            'language' => env('TWO_FACTOR_VOICE_LANGUAGE', 'en-US'),
+            'voice' => env('TWO_FACTOR_VOICE_TYPE', 'woman'), // woman, man, alice
+            'speed' => env('TWO_FACTOR_VOICE_SPEED', 1.0), // 0.5 to 2.0
+            'repeat_count' => env('TWO_FACTOR_VOICE_REPEAT_COUNT', 2),
+        ],
+
+        'drivers' => [
+            'twilio' => [
+                'sid' => env('TWILIO_SID'),
+                'token' => env('TWILIO_TOKEN'),
+                'from' => env('TWILIO_VOICE_FROM'),
+                'debug' => env('TWILIO_VOICE_DEBUG', false),
+            ],
+        ],
+
+        'rate_limiting' => [
+            'per_phone_number' => [
+                'max_attempts' => env('TWO_FACTOR_VOICE_RATE_LIMIT_PER_PHONE', 3),
+                'decay_minutes' => env('TWO_FACTOR_VOICE_RATE_LIMIT_DECAY', 120),
+            ],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Push Notification Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Configuration options for push notification-based authentication.
+    |
+    */
+
+    'push' => [
+        'enabled' => env('TWO_FACTOR_PUSH_ENABLED', false),
+        'expire_minutes' => env('TWO_FACTOR_PUSH_EXPIRE_MINUTES', 5),
+        'throttle_minutes' => env('TWO_FACTOR_PUSH_THROTTLE_MINUTES', 1),
+        'max_attempts' => env('TWO_FACTOR_PUSH_MAX_ATTEMPTS', 5),
+        'queue' => env('TWO_FACTOR_PUSH_QUEUE', true),
+        'queue_name' => env('TWO_FACTOR_PUSH_QUEUE_NAME', 'default'),
+        'throw_exceptions' => env('TWO_FACTOR_PUSH_THROW_EXCEPTIONS', false),
+
+        'driver' => env('TWO_FACTOR_PUSH_DRIVER', 'fcm'),
+
+        'notification_title' => env('TWO_FACTOR_PUSH_TITLE', '{app_name} Authentication'),
+        'notification_body' => env('TWO_FACTOR_PUSH_BODY', 'Tap to approve sign-in attempt'),
+
+        'drivers' => [
+            'fcm' => [
+                'server_key' => env('FCM_SERVER_KEY'),
+                'sender_id' => env('FCM_SENDER_ID'),
+                'project_id' => env('FCM_PROJECT_ID'),
+                'credentials_file' => env('FCM_CREDENTIALS_FILE'),
+                'debug' => env('FCM_DEBUG', false),
+            ],
+            'apns' => [
+                'key_id' => env('APNS_KEY_ID'),
+                'team_id' => env('APNS_TEAM_ID'),
+                'app_bundle_id' => env('APNS_APP_BUNDLE_ID'),
+                'private_key_path' => env('APNS_PRIVATE_KEY_PATH'),
+                'production' => env('APNS_PRODUCTION', false),
+                'debug' => env('APNS_DEBUG', false),
+            ],
+        ],
+
+        'approval_settings' => [
+            'require_biometric' => env('TWO_FACTOR_PUSH_REQUIRE_BIOMETRIC', false),
+            'include_location' => env('TWO_FACTOR_PUSH_INCLUDE_LOCATION', true),
+            'include_device_info' => env('TWO_FACTOR_PUSH_INCLUDE_DEVICE_INFO', true),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Custom OTP Delivery Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Configuration for custom OTP delivery methods. This allows you to
+    | define your own delivery providers for any method (email, SMS, etc.)
+    |
+    */
+
+    'custom_delivery' => [
+        'enabled' => env('TWO_FACTOR_CUSTOM_DELIVERY_ENABLED', false),
+
+        'providers' => [
+            // Example: Custom email provider
+            'custom_email' => [
+                'driver' => env('TWO_FACTOR_CUSTOM_EMAIL_DRIVER', 'sendgrid'),
+                'api_key' => env('SENDGRID_API_KEY'),
+                'from_email' => env('SENDGRID_FROM_EMAIL'),
+                'from_name' => env('SENDGRID_FROM_NAME'),
+                'template_id' => env('SENDGRID_2FA_TEMPLATE_ID'),
+            ],
+
+            // Example: Custom SMS provider
+            'custom_sms' => [
+                'driver' => env('TWO_FACTOR_CUSTOM_SMS_DRIVER', 'messagebird'),
+                'api_key' => env('MESSAGEBIRD_API_KEY'),
+                'originator' => env('MESSAGEBIRD_ORIGINATOR'),
+            ],
+
+            // Example: Slack notifications
+            'slack' => [
+                'webhook_url' => env('SLACK_2FA_WEBHOOK_URL'),
+                'channel' => env('SLACK_2FA_CHANNEL', '#security'),
+                'username' => env('SLACK_2FA_USERNAME', '2FA Bot'),
+            ],
+
+            // Example: Discord notifications
+            'discord' => [
+                'webhook_url' => env('DISCORD_2FA_WEBHOOK_URL'),
+                'username' => env('DISCORD_2FA_USERNAME', '2FA Bot'),
+            ],
+
+            // Example: Telegram bot
+            'telegram' => [
+                'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+                'chat_id' => env('TELEGRAM_CHAT_ID'),
+            ],
+        ],
+
+        'fallback_chain' => [
+            'enabled' => env('TWO_FACTOR_FALLBACK_CHAIN_ENABLED', false),
+            'primary_to_fallback_delay' => env('TWO_FACTOR_FALLBACK_DELAY', 30), // seconds
+            'chains' => [
+                'sms_fallback' => ['sms', 'whatsapp', 'voice', 'email'],
+                'email_fallback' => ['email', 'push'],
+                'push_fallback' => ['push', 'sms', 'email'],
+            ],
         ],
     ],
 
