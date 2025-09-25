@@ -1,5 +1,6 @@
 {
   "name": "webmonks/laravel-2fa",
+  "version": "1.1.0",
   "description": "🔐 Plug & Play Laravel 2FA - Email OTP, SMS OTP, TOTP, Recovery Codes with Multi-Auth Guard Support. Production-ready in 30 seconds!",
   "type": "library",
   "keywords": [

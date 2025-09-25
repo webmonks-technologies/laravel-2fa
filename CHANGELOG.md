@@ -2,7 +2,7 @@
 
 All notable changes to `webmonks/laravel-2fa` will be documented in this file.
 
-## [1.1.0] - 2025-01-15
+## [1.1.0] - 2025-09-25
 
 ### 🚀 Major Feature Release - Global Communication & Advanced Delivery
 
