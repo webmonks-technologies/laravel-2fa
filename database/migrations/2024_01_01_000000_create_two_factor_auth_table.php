@@ -46,6 +46,9 @@ return new class extends Migration
             $table->timestamp('recovery_codes_generated_at')->nullable();
             $table->json('used_recovery_codes')->nullable();
 
+            // WebAuthn credentials count (for quick reference)
+            $table->unsignedInteger('webauthn_credentials_count')->default(0);
+
             // Session and device management
             $table->json('trusted_devices')->nullable();
             $table->timestamp('last_used_at')->nullable();

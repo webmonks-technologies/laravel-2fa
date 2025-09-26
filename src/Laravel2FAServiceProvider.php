@@ -12,10 +12,12 @@ use WebMonks\Laravel2FA\Commands\InstallCommand;
 use WebMonks\Laravel2FA\Commands\TwoFactorDisableCommand;
 use WebMonks\Laravel2FA\Commands\TwoFactorEnableCommand;
 use WebMonks\Laravel2FA\Commands\TwoFactorStatusCommand;
+use WebMonks\Laravel2FA\Commands\AnalyticsAggregateCommand;
 use WebMonks\Laravel2FA\Contracts\SmsProvider;
 use WebMonks\Laravel2FA\Contracts\WhatsAppProvider;
 use WebMonks\Laravel2FA\Contracts\VoiceProvider;
 use WebMonks\Laravel2FA\Contracts\PushProvider;
+use WebMonks\Laravel2FA\Contracts\WebAuthnProvider;
 use WebMonks\Laravel2FA\Contracts\TwoFactorAuthenticationProvider;
 use WebMonks\Laravel2FA\Http\Middleware\RequiresTwoFactorAuthentication;
 use WebMonks\Laravel2FA\Providers\Sms\TwilioSmsProvider;
@@ -30,11 +32,15 @@ use WebMonks\Laravel2FA\Managers\SmsProviderManager;
 use WebMonks\Laravel2FA\Managers\WhatsAppProviderManager;
 use WebMonks\Laravel2FA\Managers\VoiceProviderManager;
 use WebMonks\Laravel2FA\Managers\PushProviderManager;
+use WebMonks\Laravel2FA\Managers\WebAuthnManager;
 use WebMonks\Laravel2FA\Channels\SmsChannel;
 use WebMonks\Laravel2FA\Channels\WhatsAppChannel;
 use WebMonks\Laravel2FA\Channels\VoiceChannel;
 use WebMonks\Laravel2FA\Channels\PushChannel;
 use WebMonks\Laravel2FA\Services\TwoFactorAuthenticationService;
+use WebMonks\Laravel2FA\Services\AnalyticsService;
+use WebMonks\Laravel2FA\MultiTenant\MultiTenantServiceProvider;
+use Illuminate\Support\Facades\Route;
 
 class Laravel2FAServiceProvider extends ServiceProvider
 {
@@ -48,23 +54,36 @@ class Laravel2FAServiceProvider extends ServiceProvider
             'two-factor'
         );
 
+        $this->mergeConfigFrom(
+            __DIR__.'/../config/analytics.php',
+            'analytics'
+        );
+
         // Register provider managers
         $this->registerSmsProviderManager();
         $this->registerWhatsAppProviderManager();
         $this->registerVoiceProviderManager();
         $this->registerPushProviderManager();
+        $this->registerWebAuthnManager();
 
         // Register individual providers for backward compatibility
         $this->registerSmsProvider();
         $this->registerWhatsAppProvider();
         $this->registerVoiceProvider();
         $this->registerPushProvider();
+        $this->registerWebAuthnProvider();
 
         // Register main service
         $this->registerTwoFactorService();
 
+        // Register analytics service
+        $this->registerAnalyticsService();
+
         // Register notification channels
         $this->registerNotificationChannels();
+
+        // Register multi-tenant services if enabled
+        $this->registerMultiTenantServices();
     }
 
     /**
@@ -108,6 +127,17 @@ class Laravel2FAServiceProvider extends ServiceProvider
         $this->app->singleton(PushProviderManager::class, function (Application $app) {
             $config = $app->make('config')->get('two-factor.push', []);
             return new PushProviderManager($app, $config);
+        });
+    }
+
+    /**
+     * Register the WebAuthn manager.
+     */
+    protected function registerWebAuthnManager(): void
+    {
+        $this->app->singleton(WebAuthnManager::class, function (Application $app) {
+            $config = $app->make('config')->get('two-factor.webauthn', []);
+            return new WebAuthnManager($app, $config);
         });
     }
 
@@ -290,6 +320,17 @@ class Laravel2FAServiceProvider extends ServiceProvider
                 }
             }
 
+            // WebAuthn Provider
+            if (($enabledMethods['webauthn'] ?? false) && config('two-factor.webauthn.enabled', false)) {
+                try {
+                    $providers['webauthn'] = $app->make(WebAuthnProvider::class);
+                } catch (\Throwable $e) {
+                    \Log::warning('Failed to initialize WebAuthn provider', [
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
             return new TwoFactorAuthenticationService(
                 $app->make(AuthManager::class),
                 $app->make('config')->get('two-factor', []),
@@ -299,6 +340,18 @@ class Laravel2FAServiceProvider extends ServiceProvider
         });
 
         $this->app->alias(TwoFactorAuthenticationProvider::class, 'two-factor');
+    }
+
+    /**
+     * Register the analytics service.
+     */
+    protected function registerAnalyticsService(): void
+    {
+        $this->app->singleton(AnalyticsService::class, function (Application $app) {
+            return new AnalyticsService();
+        });
+
+        $this->app->alias(AnalyticsService::class, 'two-factor.analytics');
     }
 
     /**
@@ -540,6 +593,160 @@ class Laravel2FAServiceProvider extends ServiceProvider
     }
 
     /**
+     * Register the WebAuthn provider.
+     */
+    protected function registerWebAuthnProvider(): void
+    {
+        $this->app->singleton(WebAuthnProvider::class, function (Application $app) {
+            $config = $app->make('config')->get('two-factor.webauthn', []);
+
+            if (!($config['enabled'] ?? false)) {
+                return $this->createNullWebAuthnProvider();
+            }
+
+            if (!$this->hasRequiredWebAuthnDrivers()) {
+                \Log::warning('WebAuthn dependencies not available, falling back to null provider');
+                return $this->createNullWebAuthnProvider();
+            }
+
+            $manager = $app->make(WebAuthnManager::class);
+            return $manager->driver();
+        });
+    }
+
+    /**
+     * Create a null WebAuthn provider for when WebAuthn is disabled.
+     */
+    protected function createNullWebAuthnProvider(): WebAuthnProvider
+    {
+        return new class implements WebAuthnProvider {
+            public function generateRegistrationOptions($user, array $options = [])
+            {
+                throw new \WebMonks\Laravel2FA\Exceptions\WebAuthnConfigurationException('WebAuthn is not enabled');
+            }
+
+            public function verifyAndStoreCredential($user, $attestationResponse, string $credentialId, array $registrationOptions)
+            {
+                throw new \WebMonks\Laravel2FA\Exceptions\WebAuthnConfigurationException('WebAuthn is not enabled');
+            }
+
+            public function generateAuthenticationOptions($user = null, array $options = [])
+            {
+                throw new \WebMonks\Laravel2FA\Exceptions\WebAuthnConfigurationException('WebAuthn is not enabled');
+            }
+
+            public function verifyAuthentication($user, $assertionResponse, string $credentialId, array $authenticationOptions): bool
+            {
+                return false;
+            }
+
+            public function getUserCredentials($user)
+            {
+                return collect();
+            }
+
+            public function getUserCredential($user, string $credentialId)
+            {
+                return null;
+            }
+
+            public function removeCredential($user, string $credentialId): bool
+            {
+                return false;
+            }
+
+            public function updateCredentialMetadata($user, string $credentialId, array $metadata): bool
+            {
+                return false;
+            }
+
+            public function isSupportedBrowser(?string $userAgent = null): bool
+            {
+                return false;
+            }
+
+            public function getMinimumBrowserVersions(): array
+            {
+                return [];
+            }
+
+            public function validateConfiguration(): bool
+            {
+                return false;
+            }
+
+            public function getRelyingPartyId(): string
+            {
+                return 'localhost';
+            }
+
+            public function getRelyingPartyName(): string
+            {
+                return 'Disabled';
+            }
+
+            public function cleanupExpiredChallenges(): int
+            {
+                return 0;
+            }
+
+            public function isConfigured(): bool
+            {
+                return false;
+            }
+
+            public function getName(): string
+            {
+                return 'null';
+            }
+
+            public function getRequiredConfig(): array
+            {
+                return [];
+            }
+
+            public function validateOrigin(string $origin): bool
+            {
+                return false;
+            }
+
+            public function convertToCredentialModel($credentialSource, $user, array $metadata = [])
+            {
+                throw new \WebMonks\Laravel2FA\Exceptions\WebAuthnConfigurationException('WebAuthn is not enabled');
+            }
+
+            public function formatChallengeForClient(string $challenge, array $options = []): array
+            {
+                return [];
+            }
+
+            public function logEvent(string $event, $user, array $context = []): void
+            {
+                // No-op
+            }
+        };
+    }
+
+    /**
+     * Check if required WebAuthn drivers are available.
+     */
+    protected function hasRequiredWebAuthnDrivers(): bool
+    {
+        return class_exists(\Webauthn\PublicKeyCredentialCreationOptions::class) &&
+               class_exists(\WebMonks\Laravel2FA\Services\WebAuthnService::class);
+    }
+
+    /**
+     * Register multi-tenant services if enabled.
+     */
+    protected function registerMultiTenantServices(): void
+    {
+        if (config('multi-tenant.enabled', false)) {
+            $this->app->register(MultiTenantServiceProvider::class);
+        }
+    }
+
+    /**
      * Bootstrap services.
      */
     public function boot(): void
@@ -563,6 +770,10 @@ class Laravel2FAServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../config/two-factor.php' => config_path('two-factor.php'),
             ], 'two-factor-config');
+
+            $this->publishes([
+                __DIR__.'/../config/analytics.php' => config_path('analytics.php'),
+            ], 'two-factor-analytics-config');
 
             $this->publishes([
                 __DIR__.'/../database/migrations' => database_path('migrations'),
@@ -589,6 +800,7 @@ class Laravel2FAServiceProvider extends ServiceProvider
                 TwoFactorEnableCommand::class,
                 TwoFactorDisableCommand::class,
                 TwoFactorStatusCommand::class,
+                AnalyticsAggregateCommand::class,
             ]);
         }
     }
@@ -636,6 +848,13 @@ class Laravel2FAServiceProvider extends ServiceProvider
     {
         if (config('two-factor.routes.enabled', true)) {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+        }
+
+        // Load analytics routes
+        if (config('analytics.dashboard.enabled', true)) {
+            Route::prefix(config('analytics.dashboard.route_prefix', '2fa/analytics'))
+                ->middleware(config('analytics.dashboard.middleware', ['web', 'auth']))
+                ->group(__DIR__.'/../routes/analytics.php');
         }
     }
 
@@ -692,12 +911,14 @@ class Laravel2FAServiceProvider extends ServiceProvider
             WhatsAppProviderManager::class,
             VoiceProviderManager::class,
             PushProviderManager::class,
+            WebAuthnManager::class,
 
             // Individual providers (for backward compatibility)
             SmsProvider::class,
             WhatsAppProvider::class,
             VoiceProvider::class,
             PushProvider::class,
+            WebAuthnProvider::class,
 
             // Notification channels
             'two-factor.sms.channel',

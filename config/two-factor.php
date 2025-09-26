@@ -45,6 +45,7 @@ return [
         'voice' => env('TWO_FACTOR_VOICE_ENABLED', false),
         'push' => env('TWO_FACTOR_PUSH_ENABLED', false),
         'totp' => env('TWO_FACTOR_TOTP_ENABLED', true),
+        'webauthn' => env('TWO_FACTOR_WEBAUTHN_ENABLED', true),
         'recovery_codes' => env('TWO_FACTOR_RECOVERY_CODES_ENABLED', true),
     ],
 
@@ -525,6 +526,93 @@ return [
         'count' => env('TWO_FACTOR_RECOVERY_CODES_COUNT', 8),
         'length' => env('TWO_FACTOR_RECOVERY_CODES_LENGTH', 10),
         'regenerate_threshold' => env('TWO_FACTOR_RECOVERY_CODES_REGENERATE_THRESHOLD', 3),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | WebAuthn/FIDO2 Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Configuration options for WebAuthn/FIDO2 hardware key authentication.
+    |
+    */
+
+    'webauthn' => [
+        'enabled' => env('TWO_FACTOR_WEBAUTHN_ENABLED', true),
+        'relying_party' => [
+            'name' => env('TWO_FACTOR_WEBAUTHN_RP_NAME', env('APP_NAME', 'Laravel')),
+            'id' => env('TWO_FACTOR_WEBAUTHN_RP_ID', null), // null = auto-detect from APP_URL
+            'icon' => env('TWO_FACTOR_WEBAUTHN_RP_ICON', null),
+        ],
+        'challenge' => [
+            'length' => env('TWO_FACTOR_WEBAUTHN_CHALLENGE_LENGTH', 32),
+            'expire_minutes' => env('TWO_FACTOR_WEBAUTHN_CHALLENGE_EXPIRE_MINUTES', 5),
+        ],
+        'timeout' => env('TWO_FACTOR_WEBAUTHN_TIMEOUT', 60000), // milliseconds
+        'user_verification' => env('TWO_FACTOR_WEBAUTHN_USER_VERIFICATION', 'preferred'), // required, preferred, discouraged
+        'authenticator_attachment' => env('TWO_FACTOR_WEBAUTHN_AUTHENTICATOR_ATTACHMENT', null), // platform, cross-platform, null (both)
+        'attestation' => env('TWO_FACTOR_WEBAUTHN_ATTESTATION', 'none'), // none, indirect, direct, enterprise
+        'public_key_credential_parameters' => [
+            // Algorithm identifiers for supported key types (COSE Algorithm Identifiers)
+            -7,   // ES256 (Elliptic Curve Digital Signature Algorithm using P-256 curve and SHA-256)
+            -35,  // ES384 (ECDSA using P-384 curve and SHA-384)
+            -36,  // ES512 (ECDSA using P-521 curve and SHA-512)
+            -257, // RS256 (RSASSA-PKCS1-v1_5 using SHA-256)
+            -258, // RS384 (RSASSA-PKCS1-v1_5 using SHA-384)
+            -259, // RS512 (RSASSA-PKCS1-v1_5 using SHA-512)
+            -37,  // PS256 (RSASSA-PSS using SHA-256 and MGF1 with SHA-256)
+            -38,  // PS384 (RSASSA-PSS using SHA-384 and MGF1 with SHA-384)
+            -39,  // PS512 (RSASSA-PSS using SHA-512 and MGF1 with SHA-512)
+        ],
+        'credential_sources_repository' => [
+            'table' => env('TWO_FACTOR_WEBAUTHN_CREDENTIALS_TABLE', 'webauthn_credentials'),
+            'cleanup_expired_challenges' => env('TWO_FACTOR_WEBAUTHN_CLEANUP_EXPIRED', true),
+            'cleanup_interval_hours' => env('TWO_FACTOR_WEBAUTHN_CLEANUP_INTERVAL', 24),
+        ],
+        'security' => [
+            'enforce_origin_validation' => env('TWO_FACTOR_WEBAUTHN_ENFORCE_ORIGIN', true),
+            'allowed_origins' => env('TWO_FACTOR_WEBAUTHN_ALLOWED_ORIGINS', null), // null = use APP_URL
+            'enforce_https' => env('TWO_FACTOR_WEBAUTHN_ENFORCE_HTTPS', true),
+            'verify_certificates' => env('TWO_FACTOR_WEBAUTHN_VERIFY_CERTIFICATES', true),
+        ],
+        'features' => [
+            'resident_key' => env('TWO_FACTOR_WEBAUTHN_RESIDENT_KEY', 'preferred'), // required, preferred, discouraged
+            'backup_eligibility' => env('TWO_FACTOR_WEBAUTHN_BACKUP_ELIGIBILITY', true),
+            'device_binding' => env('TWO_FACTOR_WEBAUTHN_DEVICE_BINDING', false),
+        ],
+        'ui' => [
+            'registration_timeout' => env('TWO_FACTOR_WEBAUTHN_UI_REGISTRATION_TIMEOUT', 300000), // 5 minutes in milliseconds
+            'authentication_timeout' => env('TWO_FACTOR_WEBAUTHN_UI_AUTH_TIMEOUT', 120000), // 2 minutes in milliseconds
+            'show_fallback_after_timeout' => env('TWO_FACTOR_WEBAUTHN_SHOW_FALLBACK', true),
+            'enable_conditional_ui' => env('TWO_FACTOR_WEBAUTHN_CONDITIONAL_UI', true),
+        ],
+        'browser_support' => [
+            'minimum_versions' => [
+                'chrome' => 67,
+                'firefox' => 60,
+                'safari' => 14,
+                'edge' => 18,
+            ],
+            'enable_polyfill' => env('TWO_FACTOR_WEBAUTHN_POLYFILL', false),
+            'fallback_methods' => ['totp', 'email'], // Fallback 2FA methods if WebAuthn not supported
+        ],
+        'rate_limiting' => [
+            'max_registration_attempts' => env('TWO_FACTOR_WEBAUTHN_MAX_REG_ATTEMPTS', 5),
+            'max_authentication_attempts' => env('TWO_FACTOR_WEBAUTHN_MAX_AUTH_ATTEMPTS', 10),
+            'rate_limit_window_minutes' => env('TWO_FACTOR_WEBAUTHN_RATE_LIMIT_WINDOW', 15),
+        ],
+        'logging' => [
+            'log_registrations' => env('TWO_FACTOR_WEBAUTHN_LOG_REGISTRATIONS', true),
+            'log_authentications' => env('TWO_FACTOR_WEBAUTHN_LOG_AUTH', true),
+            'log_failures' => env('TWO_FACTOR_WEBAUTHN_LOG_FAILURES', true),
+            'log_level' => env('TWO_FACTOR_WEBAUTHN_LOG_LEVEL', 'info'),
+        ],
+        'testing' => [
+            'enabled' => env('TWO_FACTOR_WEBAUTHN_TESTING', false),
+            'mock_authenticator' => env('TWO_FACTOR_WEBAUTHN_MOCK_AUTH', false),
+            'bypass_origin_check' => env('TWO_FACTOR_WEBAUTHN_BYPASS_ORIGIN', false),
+            'test_credentials' => env('TWO_FACTOR_WEBAUTHN_TEST_CREDENTIALS', []),
+        ],
     ],
 
     /*

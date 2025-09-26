@@ -1,7 +1,7 @@
 {
   "name": "webmonks/laravel-2fa",
-  "version": "1.1.0",
-  "description": "🔐 Plug & Play Laravel 2FA - Email OTP, SMS OTP, TOTP, Recovery Codes with Multi-Auth Guard Support. Production-ready in 30 seconds!",
+  "version": "1.2.0",
+  "description": "🔐 Plug & Play Laravel 2FA - Email OTP, SMS OTP, TOTP, WebAuthn/FIDO2, Recovery Codes with Multi-Auth Guard Support. Production-ready in 30 seconds!",
   "type": "library",
   "keywords": [
     "laravel",
@@ -12,6 +12,11 @@
     "totp",
     "sms",
     "email",
+    "webauthn",
+    "fido2",
+    "hardware-keys",
+    "security-keys",
+    "biometric",
     "recovery-codes",
     "multi-auth",
     "twilio",
@@ -50,12 +55,33 @@
     "illuminate/support": "^10.0|^11.0|^12.0",
     "illuminate/validation": "^10.0|^11.0|^12.0",
     "pragmarx/google2fa": "^8.0",
-    "bacon/bacon-qr-code": "^2.0"
+    "bacon/bacon-qr-code": "^2.0",
+    "web-auth/webauthn-lib": "^4.9",
+    "ramsey/uuid": "^4.7",
+    "nyholm/psr7": "^1.8",
+    "onelogin/php-saml": "^4.1",
+    "firebase/php-jwt": "^6.10",
+    "league/oauth2-client": "^2.7",
+    "phpseclib/phpseclib": "^3.0",
+    "ext-ldap": "*",
+    "ext-openssl": "*",
+    "rebing/graphql-laravel": "^9.0",
+    "folklore/graphql": "^5.0|^6.0",
+    "pusher/pusher-php-server": "^7.2",
+    "laravel/passport": "^11.0|^12.0",
+    "spatie/laravel-rate-limiting": "^2.0",
+    "spatie/laravel-query-builder": "^5.0",
+    "league/fractal": "^0.20",
+    "doctrine/dbal": "^3.0",
+    "pusher/pusher-http-php": "^7.2"
   },
   "suggest": {
     "twilio/sdk": "Required for SMS OTP functionality via Twilio (^7.0)",
     "vonage/client": "Required for SMS OTP functionality via Vonage/Nexmo (^4.0)",
-    "aws/aws-sdk-php": "Required for SMS OTP functionality via AWS SNS (^3.0)"
+    "aws/aws-sdk-php": "Required for SMS OTP functionality via AWS SNS (^3.0)",
+    "symfony/ldap": "Enhanced LDAP support for Active Directory integration (^6.0|^7.0)",
+    "microsoft/azure-activedirectory-library-for-php": "Azure AD integration support (^1.0)",
+    "google/apiclient": "Google Workspace SSO integration (^2.15)"
   },
   "require-dev": {
     "mockery/mockery": "^1.4",

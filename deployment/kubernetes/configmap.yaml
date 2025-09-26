@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: laravel-2fa-config
+  namespace: laravel-2fa
+  labels:
+    app.kubernetes.io/name: laravel-2fa
+    app.kubernetes.io/version: "1.2.0"
+    app.kubernetes.io/component: config
+data:
+  APP_ENV: "production"
+  APP_DEBUG: "false"
+  APP_NAME: "Laravel 2FA Enterprise"
+  APP_URL: "https://2fa.yourdomain.com"
+  LOG_CHANNEL: "stack"
+  LOG_LEVEL: "error"
+  BROADCAST_DRIVER: "redis"
+  CACHE_DRIVER: "redis"
+  QUEUE_CONNECTION: "redis"
+  SESSION_DRIVER: "redis"
+  SESSION_LIFETIME: "120"
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+  DB_CONNECTION: "mysql"
+  DB_HOST: "mysql-service"
+  DB_PORT: "3306"
+  DB_DATABASE: "laravel_2fa"
+  # Two-Factor Authentication Configuration
+  TWO_FACTOR_ENABLED: "true"
+  TWO_FACTOR_EMAIL_OTP_ENABLED: "true"
+  TWO_FACTOR_SMS_OTP_ENABLED: "true"
+  TWO_FACTOR_TOTP_ENABLED: "true"
+  TWO_FACTOR_WEBAUTHN_ENABLED: "true"
+  TWO_FACTOR_RECOVERY_CODES_ENABLED: "true"
+  TWO_FACTOR_EMAIL_OTP_EXPIRY: "300"
+  TWO_FACTOR_SMS_OTP_EXPIRY: "300"
+  TWO_FACTOR_MAX_ATTEMPTS: "5"
+  TWO_FACTOR_LOCKOUT_TIME: "900"
+  TWO_FACTOR_REQUIRE_CONFIRMATION: "true"
+  # Multi-tenant Configuration
+  MULTI_TENANT_ENABLED: "true"
+  TENANT_DATABASE_PREFIX: "tenant_"
+  TENANT_CACHE_PREFIX: "tenant:"
+  # SSO Configuration
+  SSO_ENABLED: "true"
+  SSO_SAML_ENABLED: "true"
+  SSO_OAUTH_ENABLED: "true"
+  SSO_LDAP_ENABLED: "true"
+  # Analytics Configuration
+  ANALYTICS_ENABLED: "true"
+  ANALYTICS_RETENTION_DAYS: "90"
+  # Security Configuration
+  SECURITY_HEADERS_ENABLED: "true"
+  RATE_LIMITING_ENABLED: "true"
+  AUDIT_LOGGING_ENABLED: "true"
+  # Performance Configuration
+  OPCACHE_ENABLED: "true"
+  REDIS_CLUSTER_ENABLED: "false"
+  DATABASE_POOL_SIZE: "10"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: laravel-2fa-config-staging
+  namespace: laravel-2fa-staging
+  labels:
+    app.kubernetes.io/name: laravel-2fa
+    app.kubernetes.io/version: "1.2.0"
+    app.kubernetes.io/component: config
+    environment: staging
+data:
+  APP_ENV: "staging"
+  APP_DEBUG: "true"
+  APP_NAME: "Laravel 2FA Enterprise Staging"
+  APP_URL: "https://staging-2fa.yourdomain.com"
+  LOG_CHANNEL: "stack"
+  LOG_LEVEL: "debug"
+  BROADCAST_DRIVER: "redis"
+  CACHE_DRIVER: "redis"
+  QUEUE_CONNECTION: "redis"
+  SESSION_DRIVER: "redis"
+  SESSION_LIFETIME: "120"
+  REDIS_HOST: "redis-service-staging"
+  REDIS_PORT: "6379"
+  DB_CONNECTION: "mysql"
+  DB_HOST: "mysql-service-staging"
+  DB_PORT: "3306"
+  DB_DATABASE: "laravel_2fa_staging"
+  # Two-Factor Authentication Configuration
+  TWO_FACTOR_ENABLED: "true"
+  TWO_FACTOR_EMAIL_OTP_ENABLED: "true"
+  TWO_FACTOR_SMS_OTP_ENABLED: "true"
+  TWO_FACTOR_TOTP_ENABLED: "true"
+  TWO_FACTOR_WEBAUTHN_ENABLED: "true"
+  TWO_FACTOR_RECOVERY_CODES_ENABLED: "true"
+  TWO_FACTOR_EMAIL_OTP_EXPIRY: "600"
+  TWO_FACTOR_SMS_OTP_EXPIRY: "600"
+  TWO_FACTOR_MAX_ATTEMPTS: "10"
+  TWO_FACTOR_LOCKOUT_TIME: "300"
+  TWO_FACTOR_REQUIRE_CONFIRMATION: "false"
+  # Multi-tenant Configuration
+  MULTI_TENANT_ENABLED: "true"
+  TENANT_DATABASE_PREFIX: "staging_tenant_"
+  TENANT_CACHE_PREFIX: "staging:tenant:"
+  # SSO Configuration
+  SSO_ENABLED: "true"
+  SSO_SAML_ENABLED: "true"
+  SSO_OAUTH_ENABLED: "true"
+  SSO_LDAP_ENABLED: "true"
+  # Analytics Configuration
+  ANALYTICS_ENABLED: "true"
+  ANALYTICS_RETENTION_DAYS: "30"
+  # Security Configuration
+  SECURITY_HEADERS_ENABLED: "true"
+  RATE_LIMITING_ENABLED: "true"
+  AUDIT_LOGGING_ENABLED: "true"
+  # Performance Configuration
+  OPCACHE_ENABLED: "true"
+  REDIS_CLUSTER_ENABLED: "false"
+  DATABASE_POOL_SIZE: "5"

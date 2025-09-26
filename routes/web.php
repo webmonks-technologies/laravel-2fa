@@ -90,5 +90,12 @@ if (config('two-factor.routes.enabled', true)) {
                 // This would be handled by a controller
                 return response()->json(['success' => true]);
             })->name('devices.remove');
+
+            // WebAuthn routes
+            if (config('two-factor.enabled_methods.webauthn', false) && config('two-factor.webauthn.enabled', false)) {
+                Route::prefix('webauthn')
+                    ->name('webauthn.')
+                    ->group(__DIR__ . '/webauthn.php');
+            }
         });
 }

@@ -12,30 +12,134 @@
          beStrictAboutOutputDuringTests="true"
          cacheDirectory=".phpunit.cache"
          backupStaticProperties="false">
+
     <testsuites>
-        <testsuite name="WebMonks Laravel 2FA Test Suite">
-            <directory>tests</directory>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+        <testsuite name="Integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+        <testsuite name="Performance">
+            <directory>tests/Performance</directory>
+        </testsuite>
+        <testsuite name="Security">
+            <directory>tests/Security</directory>
+        </testsuite>
+        <testsuite name="WebAuthn">
+            <directory>tests/WebAuthn</directory>
+        </testsuite>
+        <testsuite name="Analytics">
+            <directory>tests/Analytics</directory>
+        </testsuite>
+        <testsuite name="MultiTenant">
+            <directory>tests/MultiTenant</directory>
+        </testsuite>
+        <testsuite name="SSO">
+            <directory>tests/SSO</directory>
+        </testsuite>
+        <testsuite name="GraphQL">
+            <directory>tests/GraphQL</directory>
+        </testsuite>
+        <testsuite name="E2E">
+            <directory>tests/E2E</directory>
+        </testsuite>
+        <testsuite name="Contract">
+            <directory>tests/Contract</directory>
         </testsuite>
     </testsuites>
-    <coverage>
+
+    <coverage includeUncoveredFiles="true"
+              processUncoveredFiles="true"
+              ignoreDeprecatedCodeUnits="true">
         <report>
-            <html outputDirectory="build/coverage"/>
-            <text outputFile="build/coverage.txt"/>
+            <html outputDirectory="build/coverage" lowUpperBound="80" highLowerBound="95"/>
+            <text outputFile="build/coverage.txt" showUncoveredFiles="true" showOnlySummary="false"/>
             <clover outputFile="build/logs/clover.xml"/>
+            <cobertura outputFile="build/logs/cobertura.xml"/>
+            <crap4j outputFile="build/logs/crap4j.xml" threshold="30"/>
+            <xml outputDirectory="build/coverage-xml"/>
         </report>
         <include>
             <directory suffix=".php">./src</directory>
         </include>
+        <exclude>
+            <directory>./src/Testing</directory>
+            <file>./src/Facades/TwoFactorAuth.php</file>
+            <file>./src/TwoFactorAuthServiceProvider.php</file>
+        </exclude>
     </coverage>
+
     <logging>
-        <junit outputFile="build/report.junit.xml"/>
+        <junit outputFile="build/logs/junit.xml"/>
+        <teamcity outputFile="build/logs/teamcity.txt"/>
+        <testdoxHtml outputFile="build/logs/testdox.html"/>
+        <testdoxText outputFile="build/logs/testdox.txt"/>
     </logging>
+
     <php>
+        <!-- Database Testing -->
         <env name="DB_CONNECTION" value="testing"/>
         <env name="DB_DATABASE" value=":memory:"/>
-        <env name="MAIL_MAILER" value="array"/>
-        <env name="QUEUE_CONNECTION" value="sync"/>
-        <env name="SESSION_DRIVER" value="array"/>
+
+        <!-- Application Testing -->
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_KEY" value="base64:H6sMWJ9H5QnRPKaJQlnzQkJWUn4wbJelOBKZK5vWzNk="/>
+        <env name="APP_DEBUG" value="true"/>
+        <env name="APP_URL" value="http://localhost"/>
+
+        <!-- Cache & Session Testing -->
         <env name="CACHE_DRIVER" value="array"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+
+        <!-- Mail Testing -->
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="MAIL_FROM_ADDRESS" value="test@example.com"/>
+
+        <!-- Broadcasting Testing -->
+        <env name="BROADCAST_DRIVER" value="log"/>
+
+        <!-- WebAuthn Testing -->
+        <env name="WEBAUTHN_RELYING_PARTY_ID" value="localhost"/>
+        <env name="WEBAUTHN_RELYING_PARTY_NAME" value="Laravel 2FA Test"/>
+        <env name="WEBAUTHN_TIMEOUT" value="60000"/>
+        <env name="WEBAUTHN_USER_VERIFICATION" value="preferred"/>
+
+        <!-- Multi-tenant Testing -->
+        <env name="MULTI_TENANT_ENABLED" value="true"/>
+        <env name="TENANT_DB_PREFIX" value="tenant_test_"/>
+        <env name="TENANT_CACHE_PREFIX" value="tenant_test_"/>
+
+        <!-- GraphQL Testing -->
+        <env name="GRAPHQL_ENDPOINT" value="/graphql"/>
+        <env name="GRAPHQL_SUBSCRIPTIONS_ENDPOINT" value="/graphql/subscriptions"/>
+        <env name="GRAPHQL_PLAYGROUND_ENABLED" value="false"/>
+
+        <!-- Analytics Testing -->
+        <env name="ANALYTICS_ENABLED" value="true"/>
+        <env name="ANALYTICS_REAL_TIME" value="true"/>
+        <env name="ANALYTICS_BATCH_SIZE" value="100"/>
+
+        <!-- SSO Testing -->
+        <env name="SSO_SAML_ENABLED" value="true"/>
+        <env name="SSO_OAUTH_ENABLED" value="true"/>
+        <env name="SSO_LDAP_ENABLED" value="true"/>
+
+        <!-- Performance Testing -->
+        <env name="PERFORMANCE_MONITORING" value="true"/>
+        <env name="SLOW_QUERY_THRESHOLD" value="100"/>
+
+        <!-- Security Testing -->
+        <env name="SECURITY_SCAN_ENABLED" value="true"/>
+        <env name="RATE_LIMITING_ENABLED" value="true"/>
+
+        <!-- Test Data -->
+        <env name="TEST_USER_EMAIL" value="test@example.com"/>
+        <env name="TEST_USER_PASSWORD" value="password"/>
+        <env name="TEST_PHONE_NUMBER" value="+1234567890"/>
     </php>
 </phpunit>

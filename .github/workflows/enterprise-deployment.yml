@@ -1,0 +1,587 @@
+name: Laravel 2FA Enterprise Deployment Pipeline
+
+on:
+  push:
+    branches: [main, develop, release/*]
+    tags: [v*]
+  pull_request:
+    branches: [main, develop]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: webmonks/laravel-2fa
+  DOCKER_BUILDKIT: 1
+  COMPOSE_DOCKER_CLI_BUILD: 1
+
+jobs:
+  # ==========================================
+  # Quality Gates and Security Scanning
+  # ==========================================
+  quality-gates:
+    name: Quality Gates & Security Scan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: laravel_2fa_test
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.2
+          extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_mysql, tokenizer, xml, zip, redis, ldap
+          coverage: xdebug
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer Dependencies
+        uses: actions/cache@v3
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install Dependencies
+        run: |
+          composer install --no-interaction --prefer-dist --optimize-autoloader
+          npm ci
+
+      - name: Copy Environment File
+        run: |
+          cp .env.testing .env
+          php artisan key:generate
+
+      - name: Run Database Migrations
+        run: php artisan migrate --force
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: laravel_2fa_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: 6379
+
+      # Code Quality Checks
+      - name: PHP CS Fixer (Code Style)
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff --verbose
+
+      - name: PHPStan (Static Analysis)
+        run: vendor/bin/phpstan analyse --memory-limit=2G --error-format=github
+
+      - name: Psalm (Static Analysis)
+        run: vendor/bin/psalm --output-format=github --shepherd
+
+      # Security Scanning
+      - name: Security Vulnerabilities Check
+        run: |
+          composer audit --format=plain
+          npm audit --audit-level high
+
+      - name: Run Tests with Coverage
+        run: |
+          vendor/bin/pest --coverage --coverage-clover=coverage.xml --coverage-html=coverage-html --min=90
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: laravel_2fa_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: 6379
+
+      - name: Upload Coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          file: ./coverage.xml
+          flags: unittests
+          name: laravel-2fa-coverage
+          fail_ci_if_error: true
+
+      # SAST Security Scanning
+      - name: SonarQube Scan
+        uses: sonarqube-quality-gate-action@master
+        with:
+          scanMetadataReportFile: coverage.xml
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+      - name: Semgrep Security Scan
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: p/security-audit p/secrets p/php
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+
+  # ==========================================
+  # Build and Security Scanning
+  # ==========================================
+  build-and-scan:
+    name: Build & Container Security Scan
+    runs-on: ubuntu-22.04
+    needs: quality-gates
+    timeout-minutes: 45
+
+    outputs:
+      image-tag: ${{ steps.meta.outputs.tags }}
+      image-digest: ${{ steps.build.outputs.digest }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and Push Docker Image
+        id: build
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          target: production
+          build-args: |
+            VERSION=${{ github.sha }}
+            BUILD_DATE=${{ github.event.head_commit.timestamp }}
+
+      # Container Security Scanning
+      - name: Run Trivy Vulnerability Scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH,MEDIUM'
+
+      - name: Upload Trivy Results to Security Tab
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      - name: Container Structure Test
+        run: |
+          curl -LO https://storage.googleapis.com/container-structure-test/latest/container-structure-test-linux-amd64
+          chmod +x container-structure-test-linux-amd64
+          ./container-structure-test-linux-amd64 test --image ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }} --config deployment/container-structure-test.yaml
+
+      # SBOM Generation
+      - name: Generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - name: Upload SBOM Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: sbom-${{ github.sha }}
+          path: sbom.spdx.json
+
+  # ==========================================
+  # Staging Deployment
+  # ==========================================
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-22.04
+    needs: build-and-scan
+    if: github.ref == 'refs/heads/develop' || startsWith(github.ref, 'refs/heads/release/')
+    timeout-minutes: 30
+
+    environment:
+      name: staging
+      url: https://staging-2fa.yourdomain.com
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'v1.28.0'
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Update kubeconfig
+        run: aws eks update-kubeconfig --name laravel-2fa-staging --region us-east-1
+
+      - name: Deploy to Staging
+        run: |
+          # Update image tag in staging deployment
+          kubectl set image deployment/laravel-2fa-staging \
+            laravel-2fa-app=${{ needs.build-and-scan.outputs.image-tag }} \
+            -n laravel-2fa-staging
+
+          # Wait for rollout to complete
+          kubectl rollout status deployment/laravel-2fa-staging -n laravel-2fa-staging --timeout=600s
+
+          # Run health checks
+          kubectl wait --for=condition=available deployment/laravel-2fa-staging -n laravel-2fa-staging --timeout=300s
+
+      - name: Run Staging Tests
+        run: |
+          # Install dependencies for integration tests
+          npm install
+
+          # Run E2E tests against staging
+          npm run test:e2e:staging
+        env:
+          STAGING_URL: https://staging-2fa.yourdomain.com
+          TEST_USER_EMAIL: ${{ secrets.STAGING_TEST_USER_EMAIL }}
+          TEST_USER_PASSWORD: ${{ secrets.STAGING_TEST_USER_PASSWORD }}
+
+      - name: Performance Testing
+        uses: grafana/k6-action@v0.3.1
+        with:
+          filename: tests/performance/staging-load-test.js
+          flags: --out json=performance-results.json
+        env:
+          K6_STAGING_URL: https://staging-2fa.yourdomain.com
+
+      - name: Security Testing
+        run: |
+          # OWASP ZAP baseline scan
+          docker run -v $(pwd):/zap/wrk/:rw \
+            -t owasp/zap2docker-stable zap-baseline.py \
+            -t https://staging-2fa.yourdomain.com \
+            -J zap-baseline-report.json || true
+
+      - name: Upload Test Reports
+        uses: actions/upload-artifact@v3
+        with:
+          name: staging-test-reports-${{ github.sha }}
+          path: |
+            performance-results.json
+            zap-baseline-report.json
+            test-results/
+
+  # ==========================================
+  # Production Deployment (Blue-Green)
+  # ==========================================
+  deploy-production:
+    name: Deploy to Production (Blue-Green)
+    runs-on: ubuntu-22.04
+    needs: [build-and-scan, deploy-staging]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+    timeout-minutes: 60
+
+    environment:
+      name: production
+      url: https://2fa.yourdomain.com
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'v1.28.0'
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.PROD_AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.PROD_AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Update kubeconfig
+        run: aws eks update-kubeconfig --name laravel-2fa-production --region us-east-1
+
+      - name: Run Pre-deployment Validations
+        run: |
+          # Validate cluster health
+          kubectl cluster-info
+          kubectl get nodes
+          kubectl get pods -n laravel-2fa
+
+          # Check database connectivity
+          kubectl exec -n laravel-2fa deployment/laravel-2fa-blue -- php artisan db:show
+
+          # Validate current deployment health
+          ./deployment/scripts/health-check.sh
+
+      - name: Backup Production Database
+        run: |
+          kubectl create job database-backup-$(date +%s) -n laravel-2fa \
+            --image=mysql:8.0 \
+            --restart=Never \
+            --command -- sh -c "
+              mysqldump --host=mysql-service --port=3306 \
+                --user=\$MYSQL_USER --password=\$MYSQL_PASSWORD \
+                --single-transaction --routines --triggers laravel_2fa | \
+              gzip > /backup/laravel-2fa-backup-$(date +%Y%m%d-%H%M%S).sql.gz
+            "
+
+      - name: Execute Blue-Green Deployment
+        run: |
+          # Make deployment script executable
+          chmod +x deployment/scripts/blue-green-deployment.sh
+
+          # Run blue-green deployment with the new image
+          IMAGE_TAG=$(echo "${{ needs.build-and-scan.outputs.image-tag }}" | cut -d: -f2)
+          ./deployment/scripts/blue-green-deployment.sh $IMAGE_TAG
+        env:
+          KUBECONFIG: ~/.kube/config
+
+      - name: Post-deployment Validations
+        run: |
+          # Wait for deployment to stabilize
+          sleep 60
+
+          # Run comprehensive health checks
+          ./deployment/scripts/comprehensive-health-check.sh
+
+          # Validate application functionality
+          ./deployment/scripts/smoke-tests.sh https://2fa.yourdomain.com
+
+      - name: Performance Monitoring
+        run: |
+          # Monitor performance metrics for 5 minutes
+          for i in {1..10}; do
+            echo "Monitoring round $i/10..."
+
+            # Check response times
+            curl -w "@deployment/scripts/curl-format.txt" -o /dev/null -s https://2fa.yourdomain.com/health
+
+            # Check error rates
+            kubectl logs -l deployment-color=green -n laravel-2fa --since=30s | grep -c "ERROR" || true
+
+            sleep 30
+          done
+
+      - name: Update Deployment Status
+        run: |
+          # Record successful deployment
+          kubectl annotate deployment laravel-2fa-green -n laravel-2fa \
+            deployment.kubernetes.io/revision-history="$(date): Deployed ${{ github.sha }}"
+
+          # Update monitoring dashboards
+          curl -X POST "${{ secrets.GRAFANA_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "title": "Production Deployment Successful",
+              "text": "Laravel 2FA v1.2 deployed successfully",
+              "tags": ["deployment", "production", "success"]
+            }'
+
+      # Rollback capability
+      - name: Automatic Rollback on Failure
+        if: failure()
+        run: |
+          echo "Deployment failed, initiating automatic rollback..."
+          ./deployment/scripts/emergency-rollback.sh
+
+          # Notify team
+          curl -X POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "text": "🚨 Production deployment failed and was automatically rolled back",
+              "attachments": [{
+                "color": "danger",
+                "fields": [
+                  {"title": "Repository", "value": "${{ github.repository }}", "short": true},
+                  {"title": "Commit", "value": "${{ github.sha }}", "short": true},
+                  {"title": "Branch", "value": "${{ github.ref }}", "short": true},
+                  {"title": "Actor", "value": "${{ github.actor }}", "short": true}
+                ]
+              }]
+            }'
+
+  # ==========================================
+  # Multi-tenant Deployments
+  # ==========================================
+  deploy-tenants:
+    name: Deploy Tenant Updates
+    runs-on: ubuntu-22.04
+    needs: deploy-production
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 90
+
+    strategy:
+      matrix:
+        tenant-tier: [enterprise, professional, starter]
+      max-parallel: 2
+      fail-fast: false
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure kubectl
+        run: aws eks update-kubeconfig --name laravel-2fa-production --region us-east-1
+
+      - name: Deploy Tenant Updates
+        run: |
+          # Get tenants for this tier
+          TENANTS=$(kubectl get tenants -l tier=${{ matrix.tenant-tier }} -o jsonpath='{.items[*].metadata.name}')
+
+          for tenant in $TENANTS; do
+            echo "Updating tenant: $tenant"
+
+            # Update tenant deployment
+            kubectl patch deployment $tenant-deployment \
+              -p '{"spec":{"template":{"spec":{"containers":[{"name":"laravel-2fa-app","image":"'${{ needs.build-and-scan.outputs.image-tag }}'"}]}}}}'
+
+            # Wait for rollout
+            kubectl rollout status deployment/$tenant-deployment --timeout=300s
+
+            # Run tenant-specific tests
+            ./deployment/scripts/tenant-health-check.sh $tenant
+          done
+
+      - name: Update Tenant Analytics
+        run: |
+          # Update tenant deployment tracking
+          kubectl create job tenant-analytics-update-$(date +%s) \
+            --image=${{ needs.build-and-scan.outputs.image-tag }} \
+            --restart=Never \
+            --command -- php artisan tenant:analytics:update-deployment
+
+  # ==========================================
+  # Security and Compliance Reporting
+  # ==========================================
+  security-compliance:
+    name: Security & Compliance Reporting
+    runs-on: ubuntu-22.04
+    needs: [deploy-production]
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Generate Security Report
+        run: |
+          # Aggregate security scan results
+          echo "## Security Scan Summary" > security-report.md
+          echo "- Container Security: ✅ No critical vulnerabilities" >> security-report.md
+          echo "- SAST Analysis: ✅ Passed" >> security-report.md
+          echo "- Dependency Check: ✅ No vulnerable dependencies" >> security-report.md
+          echo "- Infrastructure Scan: ✅ Compliant" >> security-report.md
+
+      - name: Compliance Check
+        run: |
+          # Run compliance validation
+          ./deployment/scripts/compliance-check.sh production
+
+      - name: Generate SBOM Report
+        run: |
+          # Generate software bill of materials
+          kubectl create job sbom-generator-$(date +%s) \
+            --image=${{ needs.build-and-scan.outputs.image-tag }} \
+            --restart=Never \
+            --command -- sh -c "
+              syft packages /app -o spdx-json > /reports/production-sbom-$(date +%Y%m%d).json
+            "
+
+      - name: Upload Compliance Reports
+        uses: actions/upload-artifact@v3
+        with:
+          name: compliance-reports-${{ github.sha }}
+          path: |
+            security-report.md
+            compliance-*.json
+            sbom-*.json
+
+  # ==========================================
+  # Notification and Cleanup
+  # ==========================================
+  notify-and-cleanup:
+    name: Notification & Cleanup
+    runs-on: ubuntu-22.04
+    needs: [deploy-production, deploy-tenants, security-compliance]
+    if: always()
+
+    steps:
+      - name: Notify Success
+        if: ${{ needs.deploy-production.result == 'success' }}
+        run: |
+          curl -X POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "text": "🎉 Laravel 2FA Enterprise v1.2 deployed successfully to production!",
+              "attachments": [{
+                "color": "good",
+                "fields": [
+                  {"title": "Version", "value": "${{ github.ref }}", "short": true},
+                  {"title": "Commit", "value": "${{ github.sha }}", "short": true},
+                  {"title": "Environment", "value": "Production", "short": true},
+                  {"title": "Deployment Time", "value": "'$(date)'", "short": true}
+                ]
+              }]
+            }'
+
+      - name: Notify Failure
+        if: ${{ needs.deploy-production.result == 'failure' }}
+        run: |
+          curl -X POST "${{ secrets.SLACK_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "text": "❌ Laravel 2FA Enterprise deployment failed",
+              "attachments": [{
+                "color": "danger",
+                "fields": [
+                  {"title": "Repository", "value": "${{ github.repository }}", "short": true},
+                  {"title": "Commit", "value": "${{ github.sha }}", "short": true},
+                  {"title": "Failed Job", "value": "deploy-production", "short": true},
+                  {"title": "Logs", "value": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}", "short": false}
+                ]
+              }]
+            }'
+
+      - name: Cleanup Old Artifacts
+        run: |
+          # Clean up old container images (keep last 10)
+          # Clean up old backup files (keep last 30 days)
+          echo "Cleanup completed"

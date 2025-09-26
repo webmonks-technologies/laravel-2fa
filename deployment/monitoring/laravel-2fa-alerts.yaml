@@ -1,0 +1,377 @@
+groups:
+  - name: laravel-2fa.rules
+    rules:
+      # ==========================================
+      # Application Health Alerts
+      # ==========================================
+      - alert: ApplicationDown
+        expr: up{job="laravel-2fa-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: availability
+        annotations:
+          summary: "Laravel 2FA application is down"
+          description: "Laravel 2FA application {{ $labels.instance }} has been down for more than 1 minute."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/application-down"
+
+      - alert: HighErrorRate
+        expr: laravel_2fa:error_rate_5m > 10
+        for: 2m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: reliability
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value }}% for the last 5 minutes."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/high-error-rate"
+
+      - alert: CriticalErrorRate
+        expr: laravel_2fa:error_rate_5m > 25
+        for: 1m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: reliability
+        annotations:
+          summary: "Critical error rate detected"
+          description: "Error rate is {{ $value }}% for the last 5 minutes."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/critical-error-rate"
+
+      - alert: SlowResponseTime
+        expr: laravel_2fa:response_time_avg_5m > 2
+        for: 5m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: performance
+        annotations:
+          summary: "Slow response time detected"
+          description: "Average response time is {{ $value }}s for the last 5 minutes."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/slow-response"
+
+      # ==========================================
+      # Two-Factor Authentication Alerts
+      # ==========================================
+      - alert: TwoFactorAuthFailureRate
+        expr: laravel_2fa:two_factor_success_rate_5m < 90
+        for: 3m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: security
+        annotations:
+          summary: "High 2FA failure rate detected"
+          description: "2FA success rate is {{ $value }}% for the last 5 minutes."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/2fa-failures"
+
+      - alert: CriticalTwoFactorAuthFailures
+        expr: laravel_2fa:two_factor_success_rate_5m < 50
+        for: 1m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: security
+        annotations:
+          summary: "Critical 2FA failure rate"
+          description: "2FA success rate is only {{ $value }}% for the last 5 minutes."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/critical-2fa-failures"
+
+      - alert: SuspiciousLoginAttempts
+        expr: increase(laravel_2fa_login_attempts_total{status="failed"}[5m]) > 100
+        for: 1m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: security
+        annotations:
+          summary: "High number of failed login attempts"
+          description: "{{ $value }} failed login attempts in the last 5 minutes."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/suspicious-logins"
+
+      # ==========================================
+      # Database Alerts
+      # ==========================================
+      - alert: DatabaseConnectionHigh
+        expr: laravel_2fa:db_connection_usage > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: database
+        annotations:
+          summary: "High database connection usage"
+          description: "Database connection usage is {{ $value }}%."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/db-connections"
+
+      - alert: DatabaseConnectionCritical
+        expr: laravel_2fa:db_connection_usage > 95
+        for: 1m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: database
+        annotations:
+          summary: "Critical database connection usage"
+          description: "Database connection usage is {{ $value }}%."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/db-connections-critical"
+
+      - alert: DatabaseSlowQueries
+        expr: rate(mysql_global_status_slow_queries[5m]) > 10
+        for: 3m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: database
+        annotations:
+          summary: "High number of slow database queries"
+          description: "{{ $value }} slow queries per second detected."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/slow-queries"
+
+      - alert: DatabaseDown
+        expr: up{job="mysql"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: database
+        annotations:
+          summary: "MySQL database is down"
+          description: "MySQL database has been unreachable for more than 30 seconds."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/database-down"
+
+      # ==========================================
+      # Queue and Background Jobs Alerts
+      # ==========================================
+      - alert: QueueBacklog
+        expr: laravel_2fa:queue_depth > 1000
+        for: 5m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: queues
+        annotations:
+          summary: "Large queue backlog detected"
+          description: "Queue has {{ $value }} pending jobs."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/queue-backlog"
+
+      - alert: CriticalQueueBacklog
+        expr: laravel_2fa:queue_depth > 5000
+        for: 2m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: queues
+        annotations:
+          summary: "Critical queue backlog"
+          description: "Queue has {{ $value }} pending jobs."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/critical-queue-backlog"
+
+      - alert: QueueWorkerDown
+        expr: up{job="laravel-2fa-workers"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: queues
+        annotations:
+          summary: "Queue worker is down"
+          description: "Queue worker {{ $labels.instance }} has been down for more than 1 minute."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/worker-down"
+
+      - alert: HorizonDown
+        expr: up{job="laravel-2fa-horizon"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: queues
+        annotations:
+          summary: "Laravel Horizon is down"
+          description: "Laravel Horizon dashboard is unreachable."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/horizon-down"
+
+      # ==========================================
+      # Redis Cache Alerts
+      # ==========================================
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: cache
+        annotations:
+          summary: "Redis is down"
+          description: "Redis cache server has been unreachable for more than 30 seconds."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/redis-down"
+
+      - alert: RedisMemoryHigh
+        expr: (redis_memory_used_bytes / redis_config_maxmemory) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: cache
+        annotations:
+          summary: "High Redis memory usage"
+          description: "Redis memory usage is {{ $value }}%."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/redis-memory"
+
+      - alert: RedisMemoryCritical
+        expr: (redis_memory_used_bytes / redis_config_maxmemory) * 100 > 95
+        for: 1m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: cache
+        annotations:
+          summary: "Critical Redis memory usage"
+          description: "Redis memory usage is {{ $value }}%."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/redis-memory-critical"
+
+      # ==========================================
+      # Infrastructure Alerts
+      # ==========================================
+      - alert: HighCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: infrastructure
+        annotations:
+          summary: "High CPU usage"
+          description: "CPU usage is {{ $value }}% on {{ $labels.instance }}."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/high-cpu"
+
+      - alert: CriticalCPUUsage
+        expr: 100 - (avg by(instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 95
+        for: 2m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: infrastructure
+        annotations:
+          summary: "Critical CPU usage"
+          description: "CPU usage is {{ $value }}% on {{ $labels.instance }}."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/critical-cpu"
+
+      - alert: HighMemoryUsage
+        expr: laravel_2fa:memory_usage_percent > 85
+        for: 5m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: infrastructure
+        annotations:
+          summary: "High memory usage"
+          description: "Memory usage is {{ $value }}% on {{ $labels.instance }}."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/high-memory"
+
+      - alert: CriticalMemoryUsage
+        expr: laravel_2fa:memory_usage_percent > 95
+        for: 1m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: infrastructure
+        annotations:
+          summary: "Critical memory usage"
+          description: "Memory usage is {{ $value }}% on {{ $labels.instance }}."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/critical-memory"
+
+      - alert: HighDiskUsage
+        expr: laravel_2fa:disk_usage_percent > 80
+        for: 10m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: infrastructure
+        annotations:
+          summary: "High disk usage"
+          description: "Disk usage is {{ $value }}% on {{ $labels.instance }}."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/high-disk"
+
+      - alert: CriticalDiskUsage
+        expr: laravel_2fa:disk_usage_percent > 95
+        for: 5m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: infrastructure
+        annotations:
+          summary: "Critical disk usage"
+          description: "Disk usage is {{ $value }}% on {{ $labels.instance }}."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/critical-disk"
+
+      # ==========================================
+      # SSL Certificate Alerts
+      # ==========================================
+      - alert: SSLCertificateExpiringSoon
+        expr: probe_ssl_earliest_cert_expiry - time() < 86400 * 7
+        for: 1h
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: security
+        annotations:
+          summary: "SSL certificate expiring soon"
+          description: "SSL certificate for {{ $labels.instance }} expires in {{ $value | humanizeDuration }}."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/ssl-expiring"
+
+      - alert: SSLCertificateExpired
+        expr: probe_ssl_earliest_cert_expiry - time() <= 0
+        for: 1m
+        labels:
+          severity: critical
+          service: laravel-2fa
+          category: security
+        annotations:
+          summary: "SSL certificate expired"
+          description: "SSL certificate for {{ $labels.instance }} has expired."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/ssl-expired"
+
+      # ==========================================
+      # External Service Alerts
+      # ==========================================
+      - alert: ExternalServiceDown
+        expr: probe_success == 0
+        for: 2m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: external
+        annotations:
+          summary: "External service unreachable"
+          description: "External service {{ $labels.instance }} has been unreachable for 2 minutes."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/external-service-down"
+
+      # ==========================================
+      # Business Metric Alerts
+      # ==========================================
+      - alert: LowActiveUsers
+        expr: laravel_2fa_active_users_total < 100
+        for: 30m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: business
+        annotations:
+          summary: "Low active user count"
+          description: "Only {{ $value }} active users in the last hour."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/low-users"
+
+      - alert: HighUserRegistrationFailures
+        expr: rate(laravel_2fa_registration_total{status="failed"}[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+          service: laravel-2fa
+          category: business
+        annotations:
+          summary: "High user registration failure rate"
+          description: "{{ $value }} registration failures per second."
+          runbook_url: "https://docs.laravel2fa.com/runbooks/registration-failures"

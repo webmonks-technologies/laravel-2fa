@@ -1,0 +1,505 @@
+name: Security Scanning & Compliance
+
+on:
+  schedule:
+    - cron: '0 2 * * *'  # Daily at 2 AM UTC
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: webmonks/laravel-2fa
+
+jobs:
+  # ==========================================
+  # Static Application Security Testing (SAST)
+  # ==========================================
+  sast-analysis:
+    name: SAST Security Analysis
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.2
+          extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, tokenizer, xml, zip
+
+      - name: Install Dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      # PHP Security Analysis
+      - name: PHPStan Security Rules
+        run: |
+          composer require --dev phpstan/phpstan-deprecation-rules
+          vendor/bin/phpstan analyse --configuration=phpstan-security.neon --error-format=github
+
+      - name: Psalm Security Analysis
+        run: |
+          vendor/bin/psalm --taint-analysis --report=psalm-security.json --output-format=json
+          cat psalm-security.json
+
+      # Semgrep Static Analysis
+      - name: Semgrep Security Scan
+        uses: semgrep/semgrep-action@v1
+        with:
+          config: >-
+            p/security-audit
+            p/secrets
+            p/php
+            p/owasp-top-ten
+            p/cwe-top-25
+        env:
+          SEMGREP_APP_TOKEN: ${{ secrets.SEMGREP_APP_TOKEN }}
+
+      # CodeQL Analysis
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v2
+        with:
+          languages: php, javascript
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v2
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v2
+        with:
+          category: "/language:php"
+
+      # Secrets Detection
+      - name: TruffleHog Secrets Scan
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: main
+          head: HEAD
+
+      - name: GitLeaks Secrets Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # ==========================================
+  # Dependency Vulnerability Scanning
+  # ==========================================
+  dependency-scan:
+    name: Dependency Vulnerability Scan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.2
+
+      - name: Setup Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+          cache: 'npm'
+
+      # PHP Dependencies
+      - name: Composer Security Audit
+        run: |
+          composer install --no-dev --prefer-dist
+          composer audit --format=json > composer-audit.json || true
+          cat composer-audit.json
+
+      # Node.js Dependencies
+      - name: NPM Security Audit
+        run: |
+          npm ci
+          npm audit --json > npm-audit.json || true
+          cat npm-audit.json
+
+      # Snyk Vulnerability Scan
+      - name: Snyk Security Scan
+        uses: snyk/actions/php@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high --json > snyk-report.json
+
+      - name: Snyk Monitor
+        uses: snyk/actions/php@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          command: monitor
+
+      # OWASP Dependency Check
+      - name: OWASP Dependency Check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: 'Laravel-2FA-Enterprise'
+          path: '.'
+          format: 'ALL'
+          args: >
+            --enableRetired
+            --enableExperimental
+            --disableYarnAudit
+            --disableNodeAudit
+
+      - name: Upload OWASP Reports
+        uses: actions/upload-artifact@v3
+        with:
+          name: dependency-check-reports
+          path: reports/
+
+  # ==========================================
+  # Container Security Scanning
+  # ==========================================
+  container-security:
+    name: Container Security Scan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Test Image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          tags: laravel-2fa:test
+          target: production
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Trivy Vulnerability Scanner
+      - name: Trivy Container Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: laravel-2fa:test
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL'
+
+      - name: Upload Trivy Results
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+      # Grype Vulnerability Scanner
+      - name: Grype Container Scan
+        uses: anchore/scan-action@v3
+        with:
+          image: laravel-2fa:test
+          severity-cutoff: medium
+          fail-build: true
+
+      # Docker Scout (if available)
+      - name: Docker Scout Security Scan
+        if: github.event_name == 'push'
+        run: |
+          docker scout cves laravel-2fa:test --format json > docker-scout-cves.json || true
+          docker scout recommendations laravel-2fa:test --format json > docker-scout-recommendations.json || true
+
+      # Hadolint Dockerfile Linting
+      - name: Hadolint Dockerfile Linting
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          format: sarif
+          output-file: hadolint-results.sarif
+          no-fail: true
+
+      - name: Upload Hadolint Results
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: hadolint-results.sarif
+
+      # Container Structure Test
+      - name: Container Structure Test
+        run: |
+          curl -LO https://storage.googleapis.com/container-structure-test/latest/container-structure-test-linux-amd64
+          chmod +x container-structure-test-linux-amd64
+          ./container-structure-test-linux-amd64 test --image laravel-2fa:test --config deployment/container-structure-test.yaml
+
+  # ==========================================
+  # Infrastructure Security Scanning
+  # ==========================================
+  infrastructure-security:
+    name: Infrastructure Security Scan
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # Kubernetes Security
+      - name: Kubesec Security Scan
+        run: |
+          curl -sSX POST --data-binary @deployment/kubernetes/deployment.yaml https://v2.kubesec.io/scan > kubesec-results.json
+          cat kubesec-results.json
+
+      # Kubernetes Policy Validation
+      - name: OPA Conftest Policy Validation
+        uses: instrumenta/conftest-action@master
+        with:
+          files: deployment/kubernetes/*.yaml
+          policy: security-policies/kubernetes
+
+      # Terraform/Infrastructure Scanning (if applicable)
+      - name: Checkov Infrastructure Scan
+        uses: bridgecrewio/checkov-action@master
+        with:
+          directory: deployment/
+          quiet: true
+          soft_fail: true
+          framework: kubernetes,dockerfile
+          output_format: sarif
+          output_file_path: checkov-report.sarif
+
+      - name: Upload Checkov Results
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: checkov-report.sarif
+
+      # Docker Compose Security (if applicable)
+      - name: Docker Compose Security Scan
+        run: |
+          if [ -f "docker-compose.yml" ]; then
+            docker run --rm -v "$(pwd)":/project clair-scanner:latest --config /project/docker-compose.yml
+          fi
+
+  # ==========================================
+  # Web Application Security Testing (DAST)
+  # ==========================================
+  dast-testing:
+    name: Dynamic Application Security Testing
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: laravel_2fa_test
+        ports:
+          - 3306:3306
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.2
+          extensions: bcmath, ctype, fileinfo, json, mbstring, openssl, pdo, pdo_mysql, tokenizer, xml, zip
+
+      - name: Install Dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Setup Application
+        run: |
+          cp .env.testing .env
+          php artisan key:generate
+          php artisan migrate --force
+          php artisan db:seed
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: laravel_2fa_test
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Start Application Server
+        run: |
+          php artisan serve --host=0.0.0.0 --port=8000 &
+          sleep 10
+        env:
+          APP_URL: http://localhost:8000
+
+      # OWASP ZAP Baseline Scan
+      - name: OWASP ZAP Baseline Scan
+        uses: zaproxy/action-baseline@v0.7.0
+        with:
+          target: 'http://localhost:8000'
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-a -j -m 10 -T 60'
+
+      # OWASP ZAP Full Scan
+      - name: OWASP ZAP Full Scan
+        uses: zaproxy/action-full-scan@v0.4.0
+        with:
+          target: 'http://localhost:8000'
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-a -j -m 10 -T 120'
+
+      # Nuclei Security Scanner
+      - name: Nuclei Security Scan
+        uses: projectdiscovery/nuclei-action@main
+        with:
+          target: http://localhost:8000
+          github-report: true
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload DAST Results
+        uses: actions/upload-artifact@v3
+        with:
+          name: dast-results
+          path: |
+            report_html.html
+            report_md.md
+            report_json.json
+
+  # ==========================================
+  # Compliance and Policy Validation
+  # ==========================================
+  compliance-validation:
+    name: Compliance & Policy Validation
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      # GDPR Compliance Check
+      - name: GDPR Compliance Validation
+        run: |
+          # Check for GDPR compliance markers
+          echo "Checking GDPR compliance..."
+          grep -r "gdpr" src/ config/ --include="*.php" || echo "No GDPR references found"
+
+          # Validate privacy policy endpoints
+          if [ -f "routes/web.php" ]; then
+            grep -q "privacy" routes/web.php && echo "Privacy route found" || echo "Privacy route missing"
+          fi
+
+      # SOC 2 Compliance Check
+      - name: SOC 2 Compliance Validation
+        run: |
+          echo "Validating SOC 2 compliance controls..."
+
+          # Check for audit logging
+          grep -r "audit" src/ --include="*.php" && echo "Audit logging found" || echo "Audit logging missing"
+
+          # Check for access controls
+          grep -r "permission" src/ --include="*.php" && echo "Permission controls found" || echo "Permission controls missing"
+
+      # HIPAA Compliance Check
+      - name: HIPAA Compliance Validation
+        run: |
+          echo "Validating HIPAA compliance..."
+
+          # Check for encryption at rest
+          grep -r "encrypt" config/ --include="*.php" && echo "Encryption configuration found" || echo "Encryption configuration missing"
+
+          # Check for audit trails
+          grep -r "log" config/ --include="*.php" && echo "Logging configuration found" || echo "Logging configuration missing"
+
+      # License Compliance
+      - name: License Compliance Check
+        uses: fossa-contrib/fossa-action@v2
+        with:
+          api-key: ${{ secrets.FOSSA_API_KEY }}
+          project-title: "Laravel 2FA Enterprise"
+
+  # ==========================================
+  # Security Reporting and Metrics
+  # ==========================================
+  security-reporting:
+    name: Security Reporting & Metrics
+    runs-on: ubuntu-22.04
+    needs: [sast-analysis, dependency-scan, container-security, infrastructure-security]
+    if: always()
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Generate Security Dashboard
+        run: |
+          echo "# Security Scan Summary Report" > security-dashboard.md
+          echo "Generated: $(date)" >> security-dashboard.md
+          echo "" >> security-dashboard.md
+
+          echo "## Scan Results" >> security-dashboard.md
+          echo "- SAST Analysis: ${{ needs.sast-analysis.result }}" >> security-dashboard.md
+          echo "- Dependency Scan: ${{ needs.dependency-scan.result }}" >> security-dashboard.md
+          echo "- Container Security: ${{ needs.container-security.result }}" >> security-dashboard.md
+          echo "- Infrastructure Security: ${{ needs.infrastructure-security.result }}" >> security-dashboard.md
+
+      - name: Calculate Security Score
+        run: |
+          # Calculate security posture score based on scan results
+          SCORE=100
+
+          if [ "${{ needs.sast-analysis.result }}" = "failure" ]; then
+            SCORE=$((SCORE - 25))
+          fi
+
+          if [ "${{ needs.dependency-scan.result }}" = "failure" ]; then
+            SCORE=$((SCORE - 25))
+          fi
+
+          if [ "${{ needs.container-security.result }}" = "failure" ]; then
+            SCORE=$((SCORE - 25))
+          fi
+
+          if [ "${{ needs.infrastructure-security.result }}" = "failure" ]; then
+            SCORE=$((SCORE - 25))
+          fi
+
+          echo "Security Score: $SCORE/100" >> security-dashboard.md
+
+      - name: Upload Security Reports
+        uses: actions/upload-artifact@v3
+        with:
+          name: security-reports-${{ github.sha }}
+          path: |
+            security-dashboard.md
+            *.json
+            *.sarif
+
+      - name: Notify Security Team
+        if: ${{ contains(needs.*.result, 'failure') }}
+        run: |
+          curl -X POST "${{ secrets.SECURITY_WEBHOOK_URL }}" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "text": "🚨 Security scan failures detected in Laravel 2FA Enterprise",
+              "attachments": [{
+                "color": "danger",
+                "fields": [
+                  {"title": "Repository", "value": "${{ github.repository }}", "short": true},
+                  {"title": "Branch", "value": "${{ github.ref }}", "short": true},
+                  {"title": "Commit", "value": "${{ github.sha }}", "short": true},
+                  {"title": "Failed Scans", "value": "Check GitHub Actions", "short": false}
+                ]
+              }]
+            }'

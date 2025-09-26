@@ -1,0 +1,261 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "laravel-2fa-alerts.yaml"
+  - "tenant-alerts.yaml"
+  - "infrastructure-alerts.yaml"
+
+scrape_configs:
+  # Laravel 2FA Application Metrics
+  - job_name: 'laravel-2fa-app'
+    static_configs:
+      - targets: ['laravel-2fa-blue-service:9090', 'laravel-2fa-green-service:9090']
+    metrics_path: /metrics
+    scrape_interval: 30s
+    scrape_timeout: 10s
+    honor_labels: true
+    kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names:
+            - laravel-2fa
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_service_name]
+        action: keep
+        regex: laravel-2fa-(blue|green)-service
+      - source_labels: [__meta_kubernetes_endpoint_port_name]
+        action: keep
+        regex: metrics
+      - source_labels: [__meta_kubernetes_service_label_deployment_color]
+        target_label: deployment_color
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: instance
+
+  # Queue Workers Metrics
+  - job_name: 'laravel-2fa-workers'
+    static_configs:
+      - targets: ['laravel-2fa-worker-service:9091']
+    metrics_path: /metrics
+    scrape_interval: 15s
+    kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names:
+            - laravel-2fa
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_service_name]
+        action: keep
+        regex: laravel-2fa-worker-service
+      - source_labels: [__meta_kubernetes_endpoint_port_name]
+        action: keep
+        regex: metrics
+
+  # Laravel Horizon Metrics
+  - job_name: 'laravel-2fa-horizon'
+    static_configs:
+      - targets: ['laravel-2fa-horizon:9092']
+    metrics_path: /horizon/api/stats
+    scrape_interval: 30s
+    metrics_path: /metrics
+
+  # Database Metrics (MySQL)
+  - job_name: 'mysql'
+    static_configs:
+      - targets: ['mysql-exporter:9104']
+    scrape_interval: 30s
+
+  # Redis Metrics
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+    scrape_interval: 30s
+
+  # Nginx Metrics
+  - job_name: 'nginx'
+    static_configs:
+      - targets: ['nginx-exporter:9113']
+    scrape_interval: 30s
+
+  # Node Exporter (System Metrics)
+  - job_name: 'node-exporter'
+    kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names:
+            - kube-system
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_service_name]
+        action: keep
+        regex: node-exporter
+
+  # Kubernetes API Server Metrics
+  - job_name: 'kubernetes-apiservers'
+    kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names:
+            - default
+    scheme: https
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_namespace, __meta_kubernetes_service_name, __meta_kubernetes_endpoint_port_name]
+        action: keep
+        regex: default;kubernetes;https
+
+  # Kubernetes Kubelet Metrics
+  - job_name: 'kubernetes-nodes'
+    scheme: https
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+    bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    kubernetes_sd_configs:
+      - role: node
+    relabel_configs:
+      - action: labelmap
+        regex: __meta_kubernetes_node_label_(.+)
+      - target_label: __address__
+        replacement: kubernetes.default.svc:443
+      - source_labels: [__meta_kubernetes_node_name]
+        regex: (.+)
+        target_label: __metrics_path__
+        replacement: /api/v1/nodes/${1}/proxy/metrics
+
+  # Multi-tenant Metrics (Dynamic Discovery)
+  - job_name: 'laravel-2fa-tenants'
+    kubernetes_sd_configs:
+      - role: endpoints
+        namespaces:
+          names:
+            - laravel-2fa-tenants
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_service_label_app_kubernetes_io_name]
+        action: keep
+        regex: laravel-2fa-tenant
+      - source_labels: [__meta_kubernetes_service_label_tenant_laravel2fa_com_slug]
+        target_label: tenant_slug
+      - source_labels: [__meta_kubernetes_service_label_tenant_laravel2fa_com_id]
+        target_label: tenant_id
+
+  # External Services Health Checks
+  - job_name: 'external-services'
+    static_configs:
+      - targets:
+        - 'smtp.yourdomain.com:587'
+        - 'ldap.yourdomain.com:636'
+    metrics_path: /probe
+    params:
+      module: [tcp_connect]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+  # SSL Certificate Expiry Monitoring
+  - job_name: 'ssl-certificates'
+    static_configs:
+      - targets:
+        - '2fa.yourdomain.com:443'
+        - 'staging-2fa.yourdomain.com:443'
+    metrics_path: /probe
+    params:
+      module: [ssl_expire]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+# Recording rules for complex queries
+recording_rules:
+  - name: laravel_2fa_recording_rules
+    rules:
+      # Request rate per minute
+      - record: laravel_2fa:request_rate_5m
+        expr: rate(laravel_request_total[5m])
+        labels:
+          service: laravel-2fa
+
+      # Error rate percentage
+      - record: laravel_2fa:error_rate_5m
+        expr: |
+          (
+            rate(laravel_request_total{status=~"5.."}[5m]) /
+            rate(laravel_request_total[5m])
+          ) * 100
+
+      # Average response time
+      - record: laravel_2fa:response_time_avg_5m
+        expr: |
+          rate(laravel_request_duration_seconds_sum[5m]) /
+          rate(laravel_request_duration_seconds_count[5m])
+
+      # Queue depth
+      - record: laravel_2fa:queue_depth
+        expr: laravel_queue_jobs_waiting
+
+      # Database connection pool usage
+      - record: laravel_2fa:db_connection_usage
+        expr: |
+          (
+            mysql_global_status_threads_connected /
+            mysql_global_variables_max_connections
+          ) * 100
+
+      # Memory usage percentage
+      - record: laravel_2fa:memory_usage_percent
+        expr: |
+          (
+            1 - (
+              node_memory_MemAvailable_bytes /
+              node_memory_MemTotal_bytes
+            )
+          ) * 100
+
+      # Disk usage percentage
+      - record: laravel_2fa:disk_usage_percent
+        expr: |
+          (
+            1 - (
+              node_filesystem_avail_bytes{mountpoint="/"} /
+              node_filesystem_size_bytes{mountpoint="/"}
+            )
+          ) * 100
+
+      # 2FA success rate
+      - record: laravel_2fa:two_factor_success_rate_5m
+        expr: |
+          (
+            rate(laravel_2fa_verification_total{status="success"}[5m]) /
+            rate(laravel_2fa_verification_total[5m])
+          ) * 100
+
+      # Per-tenant request rate
+      - record: laravel_2fa:tenant_request_rate_5m
+        expr: rate(laravel_request_total[5m])
+        labels:
+          aggregation: tenant
+
+      # Per-tenant error rate
+      - record: laravel_2fa:tenant_error_rate_5m
+        expr: |
+          (
+            rate(laravel_request_total{status=~"5.."}[5m]) /
+            rate(laravel_request_total[5m])
+          ) * 100
+        labels:
+          aggregation: tenant
