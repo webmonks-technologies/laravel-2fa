@@ -1,0 +1,28 @@
+type Query {
+  # Start a 2FA challenge (returns challenge id)
+  startTwoFactor(userId: ID!, channel: String): OtpChallenge
+    @field(
+      resolver: "WebMonks\\Laravel2FA\\GraphQL\\Queries\\OtpChallenge@resolve"
+    )
+}
+
+type Mutation {
+  # Verify OTP and optionally return an access token
+  verifyOtp(challengeId: ID!, code: String!): VerifyOtpResult
+    @field(
+      resolver: "WebMonks\\Laravel2FA\\GraphQL\\Mutations\\VerifyOtp@resolve"
+    )
+}
+
+type OtpChallenge {
+  id: ID!
+  userId: ID!
+  expiresAt: String
+  channel: String
+}
+
+type VerifyOtpResult {
+  success: Boolean!
+  message: String
+  accessToken: String
+}
