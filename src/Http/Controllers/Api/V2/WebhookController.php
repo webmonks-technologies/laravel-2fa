@@ -437,7 +437,7 @@ class WebhookController extends Controller
             $links['show'] = $baseUrl . '/' . $params['id'];
             $links['update'] = $baseUrl . '/' . $params['id'];
             $links['test'] = $baseUrl . '/' . $params['id'] . '/test';
-            'events' => $baseUrl . '/' . $params['id'] . '/events';
+            $links['events'] = $baseUrl . '/' . $params['id'] . '/events';
             $links['destroy'] = $baseUrl . '/' . $params['id'];
         }
 

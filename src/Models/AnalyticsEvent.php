@@ -107,7 +107,7 @@ class AnalyticsEvent extends Model
     /**
      * Scope events by tenant.
      */
-    public function scopeForTenant($query, string $tenantId = null)
+    public function scopeForTenant($query, ?string $tenantId = null)
     {
         if ($tenantId) {
             return $query->where('tenant_id', $tenantId);

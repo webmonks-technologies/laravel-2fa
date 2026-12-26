@@ -316,7 +316,7 @@ class TwoFactorAuth extends Model
     /**
      * Add a trusted device.
      */
-    public function addTrustedDevice(string $deviceFingerprint, string $deviceName = null): void
+    public function addTrustedDevice(string $deviceFingerprint, ?string $deviceName = null): void
     {
         $trustedDevices = $this->trusted_devices ?? [];
 

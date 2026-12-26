@@ -53,24 +53,10 @@ Route::prefix('api')->name('api.')->group(function () {
         ->name('export');
 });
 
-// Health check endpoint
-Route::get('/health', function () {
-    return response()->json([
-        'status' => 'healthy',
-        'timestamp' => now()->toISOString(),
-        'version' => '1.2.0',
-        'services' => [
-            'database' => checkDatabaseConnection(),
-            'cache' => checkCacheConnection(),
-            'websocket' => checkWebSocketConnection(),
-        ]
-    ]);
-})->name('two-factor.analytics.health');
-
 /**
  * Helper functions for health checks
  */
-function checkDatabaseConnection(): array
+$checkDatabaseConnection = function (): array
 {
     try {
         DB::connection()->getPdo();
@@ -78,9 +64,9 @@ function checkDatabaseConnection(): array
     } catch (\Exception $e) {
         return ['status' => 'unhealthy', 'message' => 'Database connection failed: ' . $e->getMessage()];
     }
-}
+};
 
-function checkCacheConnection(): array
+$checkCacheConnection = function (): array
 {
     try {
         Cache::put('health_check', 'test', 1);
@@ -93,9 +79,9 @@ function checkCacheConnection(): array
     } catch (\Exception $e) {
         return ['status' => 'unhealthy', 'message' => 'Cache connection failed: ' . $e->getMessage()];
     }
-}
+};
 
-function checkWebSocketConnection(): array
+$checkWebSocketConnection = function (): array
 {
     try {
         // This would check the WebSocket server status
@@ -107,4 +93,18 @@ function checkWebSocketConnection(): array
     } catch (\Exception $e) {
         return ['status' => 'unhealthy', 'message' => 'WebSocket check failed: ' . $e->getMessage()];
     }
-}
+};
+
+// Health check endpoint
+Route::get('/health', function () use ($checkDatabaseConnection, $checkCacheConnection, $checkWebSocketConnection) {
+    return response()->json([
+        'status' => 'healthy',
+        'timestamp' => now()->toISOString(),
+        'version' => '1.2.0',
+        'services' => [
+            'database' => $checkDatabaseConnection(),
+            'cache' => $checkCacheConnection(),
+            'websocket' => $checkWebSocketConnection(),
+        ]
+    ]);
+})->name('two-factor.analytics.health');

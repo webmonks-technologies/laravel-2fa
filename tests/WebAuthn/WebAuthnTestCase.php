@@ -68,7 +68,7 @@ abstract class WebAuthnTestCase extends TestCase
     /**
      * Create a mock WebAuthn registration challenge
      */
-    protected function createRegistrationChallenge(User $user = null): array
+    protected function createRegistrationChallenge(?User $user = null): array
     {
         $user = $user ?? $this->testUser;
 
@@ -173,7 +173,7 @@ abstract class WebAuthnTestCase extends TestCase
     /**
      * Create a WebAuthn credential for testing
      */
-    protected function createWebAuthnCredential(User $user = null, array $attributes = []): WebAuthnCredential
+    protected function createWebAuthnCredential(?User $user = null, array $attributes = []): WebAuthnCredential
     {
         $user = $user ?? $this->testUser;
 

@@ -20,7 +20,7 @@ class AnalyticsService
     public function recordEvent(
         string $eventType,
         $user = null,
-        string $authMethod = null,
+        ?string $authMethod = null,
         array $context = []
     ): AnalyticsEvent {
         $event = AnalyticsEvent::create([
@@ -119,7 +119,7 @@ class AnalyticsService
     public function getDashboardMetrics(
         Carbon $startDate,
         Carbon $endDate,
-        string $tenantId = null,
+        ?string $tenantId = null,
         string $granularity = 'day'
     ): Collection {
         return AnalyticsAggregate::forTenant($tenantId)
@@ -137,7 +137,7 @@ class AnalyticsService
     public function getMethodUsageStats(
         Carbon $startDate,
         Carbon $endDate,
-        string $tenantId = null
+        ?string $tenantId = null
     ): Collection {
         return AnalyticsAggregate::forTenant($tenantId)
             ->byDimension('method')
@@ -159,7 +159,7 @@ class AnalyticsService
     public function getGeographicDistribution(
         Carbon $startDate,
         Carbon $endDate,
-        string $tenantId = null
+        ?string $tenantId = null
     ): Collection {
         return AnalyticsAggregate::forTenant($tenantId)
             ->byDimension('country')
@@ -183,7 +183,7 @@ class AnalyticsService
     public function getSecurityThreats(
         Carbon $startDate,
         Carbon $endDate,
-        string $tenantId = null
+        ?string $tenantId = null
     ): Collection {
         return AnalyticsEvent::forTenant($tenantId)
             ->dateRange($startDate, $endDate)
@@ -206,7 +206,7 @@ class AnalyticsService
      * Get real-time activity stream.
      */
     public function getRealtimeActivity(
-        string $tenantId = null,
+        ?string $tenantId = null,
         int $limit = 50
     ): Collection {
         return AnalyticsEvent::forTenant($tenantId)
@@ -222,7 +222,7 @@ class AnalyticsService
     public function getProviderPerformance(
         Carbon $startDate,
         Carbon $endDate,
-        string $tenantId = null
+        ?string $tenantId = null
     ): Collection {
         return AnalyticsAggregate::forTenant($tenantId)
             ->byDimension('provider')
@@ -246,7 +246,7 @@ class AnalyticsService
     public function aggregateEvents(
         Carbon $date,
         string $periodType = 'day',
-        string $tenantId = null
+        ?string $tenantId = null
     ): void {
         $periods = $this->getPeriods($date, $periodType);
 
@@ -507,7 +507,7 @@ class AnalyticsService
     /**
      * Aggregate events for a specific period.
      */
-    protected function aggregatePeriod(array $period, string $periodType, string $tenantId = null): void
+    protected function aggregatePeriod(array $period, string $periodType, ?string $tenantId = null): void
     {
         $query = AnalyticsEvent::forTenant($tenantId)
             ->whereDate('created_at', $period['date']);

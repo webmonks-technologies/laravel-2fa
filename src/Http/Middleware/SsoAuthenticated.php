@@ -248,7 +248,7 @@ class SsoAuthenticated
             return false;
         }
 
-        $expiredMinutesAgo = now()->diffInMinutes($ssoSession->valid_until);
+        $expiredMinutesAgo = (int) abs(now()->diffInMinutes($ssoSession->valid_until));
         return $expiredMinutesAgo <= $renewalWindow;
     }
 

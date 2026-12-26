@@ -90,7 +90,7 @@ class AnalyticsAggregate extends Model
     /**
      * Scope aggregates by tenant.
      */
-    public function scopeForTenant($query, string $tenantId = null)
+    public function scopeForTenant($query, ?string $tenantId = null)
     {
         if ($tenantId) {
             return $query->where('tenant_id', $tenantId);
@@ -118,7 +118,7 @@ class AnalyticsAggregate extends Model
     /**
      * Scope aggregates by dimension.
      */
-    public function scopeByDimension($query, string $dimensionType, string $dimensionValue = null)
+    public function scopeByDimension($query, string $dimensionType, ?string $dimensionValue = null)
     {
         $query = $query->where('dimension_type', $dimensionType);
 

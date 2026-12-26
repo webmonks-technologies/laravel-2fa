@@ -22,7 +22,6 @@ return new class extends Migration
             // Indexes for querying and performance
             $table->index(['event_type', 'timestamp']);
             $table->index(['timestamp', 'event_type']);
-            $table->index('checksum'); // For integrity verification
 
             // Composite indexes for common queries
             $table->index(['event_type', 'created_at']);

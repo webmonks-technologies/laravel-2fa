@@ -123,7 +123,7 @@ return new class extends Migration
             // Indexes
             $table->index(['challenge'], 'webauthn_challenge_index');
             $table->index(['authenticatable_type', 'authenticatable_id'], 'webauthn_challenge_auth_index');
-            $table->index(['expires_at'], 'webauthn_challenge_expires_index');
+            $table->index(['expires_at'], 'webauthn_challenges_expires_index');
             $table->index(['challenge_type'], 'webauthn_challenge_type_index');
             $table->index(['session_id'], 'webauthn_challenge_session_index');
             $table->index(['created_at'], 'webauthn_challenge_created_index');

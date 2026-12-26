@@ -257,7 +257,7 @@ class Tenant extends Model
     /**
      * Suspend the tenant.
      */
-    public function suspend(string $reason = null): bool
+    public function suspend(?string $reason = null): bool
     {
         return $this->update([
             'status' => self::STATUS_SUSPENDED,
@@ -286,7 +286,7 @@ class Tenant extends Model
     /**
      * Put tenant in maintenance mode.
      */
-    public function enterMaintenance(string $reason = null): bool
+    public function enterMaintenance(?string $reason = null): bool
     {
         return $this->update([
             'status' => self::STATUS_MAINTENANCE,
@@ -377,7 +377,7 @@ class Tenant extends Model
      */
     public function getAgeInDays(): int
     {
-        return $this->created_at->diffInDays(now());
+        return (int) $this->created_at->diffInDays(now());
     }
 
     /**

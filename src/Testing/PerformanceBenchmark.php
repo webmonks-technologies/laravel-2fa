@@ -104,7 +104,7 @@ class PerformanceBenchmark
     /**
      * Benchmark batch processing performance.
      */
-    public function benchmarkBatchProcessing(int $batchSizes = [10, 50, 100, 500]): array
+    public function benchmarkBatchProcessing(array $batchSizes = [10, 50, 100, 500]): array
     {
         $results = [];
         $manager = app(SmsProviderManager::class);
@@ -313,7 +313,7 @@ class PerformanceBenchmark
     /**
      * Export benchmark results to file.
      */
-    public function exportResults(array $results, string $filename = null): string
+    public function exportResults(array $results, ?string $filename = null): string
     {
         $filename = $filename ?: 'laravel_2fa_benchmark_' . date('Y-m-d_H-i-s') . '.json';
         $filepath = storage_path('app/' . $filename);

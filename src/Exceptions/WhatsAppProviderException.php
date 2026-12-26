@@ -84,7 +84,7 @@ class WhatsAppProviderException extends Exception
     /**
      * Create exception for rate limiting.
      */
-    public static function rateLimited(string $provider, int $retryAfterSeconds = null): self
+    public static function rateLimited(string $provider, ?int $retryAfterSeconds = null): self
     {
         $message = "WhatsApp provider '{$provider}' rate limit exceeded";
         if ($retryAfterSeconds) {

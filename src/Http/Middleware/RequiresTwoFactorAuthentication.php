@@ -24,7 +24,7 @@ class RequiresTwoFactorAuthentication
     /**
      * Handle an incoming request.
      */
-    public function handle(Request $request, Closure $next, string $guard = null): SymfonyResponse
+    public function handle(Request $request, Closure $next, ?string $guard = null): SymfonyResponse
     {
         $guard = $guard ?: $this->auth->getDefaultDriver();
         $user = $this->auth->guard($guard)->user();
@@ -98,7 +98,7 @@ class RequiresTwoFactorAuthentication
         $timeout = config('two-factor.session.timeout_minutes', 60);
         $sessionTime = $sessionValue['timestamp'] ?? 0;
 
-        if (now()->diffInMinutes($sessionTime) > $timeout) {
+        if (abs(now()->diffInMinutes($sessionTime)) > $timeout) {
             Session::forget($sessionKey);
             return false;
         }

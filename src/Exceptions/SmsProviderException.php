@@ -82,7 +82,7 @@ class SmsProviderException extends Exception
     /**
      * Create an exception for invalid phone numbers.
      */
-    public static function invalidPhoneNumber(string $phoneNumber, string $provider = null): static
+    public static function invalidPhoneNumber(string $phoneNumber, ?string $provider = null): static
     {
         return new static(
             "Invalid phone number format: {$phoneNumber}",
@@ -94,7 +94,7 @@ class SmsProviderException extends Exception
     /**
      * Create an exception for rate limiting.
      */
-    public static function rateLimited(string $provider, int $retryAfter = null): static
+    public static function rateLimited(string $provider, ?int $retryAfter = null): static
     {
         $message = "SMS provider '{$provider}' rate limit exceeded";
         if ($retryAfter) {

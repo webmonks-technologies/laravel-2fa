@@ -1,127 +1,116 @@
 {
-  "name": "webmonks/laravel-2fa",
-  "version": "1.2.0",
-  "description": "🔐 Plug & Play Laravel 2FA - Email OTP, SMS OTP, TOTP, WebAuthn/FIDO2, Recovery Codes with Multi-Auth Guard Support. Production-ready in 30 seconds!",
-  "type": "library",
-  "keywords": [
-    "laravel",
-    "two-factor",
-    "2fa",
-    "authentication",
-    "otp",
-    "totp",
-    "sms",
-    "email",
-    "webauthn",
-    "fido2",
-    "hardware-keys",
-    "security-keys",
-    "biometric",
-    "recovery-codes",
-    "multi-auth",
-    "twilio",
-    "google-authenticator",
-    "security",
-    "plug-and-play",
-    "production-ready"
-  ],
-  "license": "MIT",
-  "homepage": "https://github.com/webmonks-technologies/laravel-2fa",
-  "authors": [
-    {
-      "name": "Darshan Baraiya",
-      "email": "darshan@webmonks.in",
-      "homepage": "https://github.com/webmonks-technologies"
-    }
-  ],
-  "support": {
-    "issues": "https://github.com/webmonks-technologies/laravel-2fa/issues",
-    "source": "https://github.com/webmonks-technologies/laravel-2fa",
-    "docs": "https://github.com/webmonks-technologies/laravel-2fa/blob/main/README.md"
-  },
-  "require": {
-    "php": "^8.1",
-    "illuminate/auth": "^10.0|^11.0|^12.0",
-    "illuminate/config": "^10.0|^11.0|^12.0",
-    "illuminate/console": "^10.0|^11.0|^12.0",
-    "illuminate/contracts": "^10.0|^11.0|^12.0",
-    "illuminate/database": "^10.0|^11.0|^12.0",
-    "illuminate/encryption": "^10.0|^11.0|^12.0",
-    "illuminate/http": "^10.0|^11.0|^12.0",
-    "illuminate/mail": "^10.0|^11.0|^12.0",
-    "illuminate/notifications": "^10.0|^11.0|^12.0",
-    "illuminate/queue": "^10.0|^11.0|^12.0",
-    "illuminate/session": "^10.0|^11.0|^12.0",
-    "illuminate/support": "^10.0|^11.0|^12.0",
-    "illuminate/validation": "^10.0|^11.0|^12.0",
-    "pragmarx/google2fa": "^8.0",
-    "bacon/bacon-qr-code": "^2.0",
-    "web-auth/webauthn-lib": "^4.9",
-    "ramsey/uuid": "^4.7",
-    "nyholm/psr7": "^1.8",
-    "onelogin/php-saml": "^4.1",
-    "firebase/php-jwt": "^6.10",
-    "league/oauth2-client": "^2.7",
-    "phpseclib/phpseclib": "^3.0",
-    "ext-ldap": "*",
-    "ext-openssl": "*",
-    "nuwave/lighthouse": "^6.0",
-    "pusher/pusher-php-server": "^7.2",
-    "laravel/passport": "^11.0|^12.0",
-    "spatie/laravel-rate-limiting": "^2.0",
-    "spatie/laravel-query-builder": "^5.0",
-    "league/fractal": "^0.20",
-    "doctrine/dbal": "^3.0",
-    "pusher/pusher-http-php": "^7.2"
-  },
-  "suggest": {
-    "twilio/sdk": "Required for SMS OTP functionality via Twilio (^7.0)",
-    "vonage/client": "Required for SMS OTP functionality via Vonage/Nexmo (^4.0)",
-    "aws/aws-sdk-php": "Required for SMS OTP functionality via AWS SNS (^3.0)",
-    "symfony/ldap": "Enhanced LDAP support for Active Directory integration (^6.0|^7.0)",
-    "microsoft/azure-activedirectory-library-for-php": "Azure AD integration support (^1.0)",
-    "google/apiclient": "Google Workspace SSO integration (^2.15)"
-  },
-  "require-dev": {
-    "mockery/mockery": "^1.4",
-    "nunomaduro/collision": "^7.0|^8.0",
-    "orchestra/testbench": "^8.0|^9.0|^10.0",
-    "pestphp/pest": "^2.36",
-    "pestphp/pest-plugin-laravel": "^2.0",
-    "phpunit/phpunit": "^10.0"
-  },
-  "autoload": {
-    "psr-4": {
-      "WebMonks\\Laravel2FA\\": "src/"
-    }
-  },
-  "autoload-dev": {
-    "psr-4": {
-      "WebMonks\\Laravel2FA\\Tests\\": "tests/"
-    }
-  },
-  "extra": {
-    "laravel": {
-      "providers": [
-        "WebMonks\\Laravel2FA\\Laravel2FAServiceProvider"
-      ],
-      "aliases": {
-        "TwoFactor": "WebMonks\\Laravel2FA\\Facades\\TwoFactor"
-      }
-    }
-  },
-  "scripts": {
-    "test": "vendor/bin/pest",
-    "test-coverage": "vendor/bin/pest --coverage",
-    "analyse": "vendor/bin/phpstan analyse",
-    "format": "vendor/bin/php-cs-fixer fix"
-  },
-  "config": {
-    "sort-packages": true,
-    "allow-plugins": {
-      "pestphp/pest-plugin": true
-    }
-  },
-  "minimum-stability": "stable",
-  "prefer-stable": true
+    "name": "webmonks/laravel-2fa",
+    "description": "🔐 Plug & Play Laravel 2FA - Email OTP, SMS OTP, TOTP, WebAuthn/FIDO2, Recovery Codes with Multi-Auth Guard Support. Production-ready in 30 seconds!",
+    "type": "library",
+    "keywords": [
+        "laravel",
+        "two-factor",
+        "2fa",
+        "authentication",
+        "otp",
+        "totp",
+        "sms",
+        "email",
+        "webauthn",
+        "fido2",
+        "hardware-keys",
+        "security-keys",
+        "biometric",
+        "recovery-codes",
+        "multi-auth",
+        "twilio",
+        "google-authenticator",
+        "security",
+        "plug-and-play",
+        "production-ready"
+    ],
+    "license": "MIT",
+    "homepage": "https://github.com/webmonks-technologies/laravel-2fa",
+    "authors": [
+        {
+            "name": "Darshan Baraiya",
+            "email": "darshan@webmonks.in",
+            "homepage": "https://github.com/webmonks-technologies"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/webmonks-technologies/laravel-2fa/issues",
+        "source": "https://github.com/webmonks-technologies/laravel-2fa",
+        "docs": "https://github.com/webmonks-technologies/laravel-2fa/blob/main/README.md"
+    },
+    "require": {
+        "php": "^8.1",
+        "illuminate/auth": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/config": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/console": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/contracts": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/database": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/encryption": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/http": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/mail": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/notifications": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/queue": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/session": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
+        "illuminate/validation": "^10.0|^11.0|^12.0|^13.0",
+        "ext-openssl": "*",
+        "guzzlehttp/guzzle": "^7.5",
+        "pragmarx/google2fa": "^8.0|^9.0"
+    },
+    "suggest": {
+        "twilio/sdk": "Required for SMS OTP functionality via Twilio (^7.0)",
+        "vonage/client": "Required for SMS OTP functionality via Vonage/Nexmo (^4.0)",
+        "aws/aws-sdk-php": "Required for SMS OTP functionality via AWS SNS (^3.0)",
+        "symfony/ldap": "Enhanced LDAP support for Active Directory integration (^6.0|^7.0)",
+        "microsoft/azure-activedirectory-library-for-php": "Azure AD integration support (^1.0)",
+        "google/apiclient": "Google Workspace SSO integration (^2.15)",
+        "web-auth/webauthn-lib": "Required for WebAuthn/FIDO2 (^4.9)",
+        "firebase/php-jwt": "Required for FCM/APNS push and OIDC (^6.10|^7.0)",
+        "onelogin/php-saml": "Required for SAML SSO (^4.1)",
+        "league/oauth2-client": "Required for OAuth SSO (^2.7)",
+        "ext-ldap": "Required for LDAP / Active Directory SSO",
+        "pusher/pusher-php-server": "Required for real-time broadcasting (^7.2)"
+    },
+    "require-dev": {
+        "mockery/mockery": "^1.4",
+        "nunomaduro/collision": "^7.0|^8.0",
+        "orchestra/testbench": "^8.0|^9.0|^10.0|^11.0",
+        "pestphp/pest": "^2.36|^3.0|^4.0",
+        "pestphp/pest-plugin-laravel": "^2.0|^3.0|^4.0",
+        "phpunit/phpunit": "^10.0|^11.0|^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "WebMonks\\Laravel2FA\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "WebMonks\\Laravel2FA\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "WebMonks\\Laravel2FA\\Laravel2FAServiceProvider"
+            ],
+            "aliases": {
+                "TwoFactor": "WebMonks\\Laravel2FA\\Facades\\TwoFactor"
+            }
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/pest",
+        "test-coverage": "vendor/bin/pest --coverage",
+        "analyse": "vendor/bin/phpstan analyse",
+        "format": "vendor/bin/php-cs-fixer fix"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }

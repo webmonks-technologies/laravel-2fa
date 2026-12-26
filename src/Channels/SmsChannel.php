@@ -28,7 +28,7 @@ class SmsChannel
      * @param Container $container
      * @param Config|null $config
      */
-    public function __construct(Container $container, Config $config = null)
+    public function __construct(Container $container, ?Config $config = null)
     {
         $this->smsProvider = $container->make(SmsProvider::class);
         $this->config = $config ?? $container->make('config');

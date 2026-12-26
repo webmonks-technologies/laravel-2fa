@@ -9,7 +9,7 @@ interface TwoFactorAuthenticationProvider
     /**
      * Enable two-factor authentication for the given authenticatable entity.
      */
-    public function enable(TwoFactorAuthenticatable $authenticatable, string $method = null, string $guard = 'web'): bool;
+    public function enable(TwoFactorAuthenticatable $authenticatable, ?string $method = null, string $guard = 'web'): bool;
 
     /**
      * Disable two-factor authentication for the given authenticatable entity.
@@ -24,7 +24,7 @@ interface TwoFactorAuthenticationProvider
     /**
      * Verify a two-factor authentication code for the given authenticatable entity.
      */
-    public function verifyCode(TwoFactorAuthenticatable $authenticatable, string $code, string $method = null, string $guard = 'web'): bool;
+    public function verifyCode(TwoFactorAuthenticatable $authenticatable, string $code, ?string $method = null, string $guard = 'web'): bool;
 
     /**
      * Verify a recovery code for the given authenticatable entity.

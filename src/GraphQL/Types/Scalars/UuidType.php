@@ -50,7 +50,7 @@ class UuidType extends ScalarType
         return $value;
     }
 
-    public function parseLiteral($valueNode, array $variables = null)
+    public function parseLiteral($valueNode, ?array $variables = null)
     {
         if ($valueNode === null) {
             return null;

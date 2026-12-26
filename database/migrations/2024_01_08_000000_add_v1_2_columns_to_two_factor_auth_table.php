@@ -29,9 +29,7 @@ return new class extends Migration
                 ->comment('Total number of successful verifications');
 
             // Enhanced security features
-            $table->json('trusted_devices')->nullable()->after('success_count')
-                ->comment('List of trusted device fingerprints');
-            $table->json('security_preferences')->nullable()->after('trusted_devices')
+            $table->json('security_preferences')->nullable()->after('success_count')
                 ->comment('User security preferences and settings');
             $table->string('backup_method')->nullable()->after('security_preferences')
                 ->comment('Preferred backup 2FA method');
@@ -70,7 +68,6 @@ return new class extends Migration
                 'last_success_at',
                 'challenge_count',
                 'success_count',
-                'trusted_devices',
                 'security_preferences',
                 'backup_method',
                 'tenant_permissions',

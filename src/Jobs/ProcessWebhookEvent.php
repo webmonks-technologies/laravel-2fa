@@ -39,7 +39,7 @@ class ProcessWebhookEvent implements ShouldQueue
         // Check if it's time to process (for retries)
         if ($this->webhookEvent->next_retry_at && $this->webhookEvent->next_retry_at->isFuture()) {
             Log::info("Webhook event {$this->webhookEvent->id} retry scheduled for later, re-queuing");
-            $this->release($this->webhookEvent->next_retry_at->diffInSeconds(now()));
+            $this->release((int) abs($this->webhookEvent->next_retry_at->diffInSeconds(now())));
             return;
         }
 

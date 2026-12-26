@@ -34,7 +34,7 @@ class TwoFactorAuthenticationService implements TwoFactorAuthenticationProvider
     /**
      * Enable two-factor authentication for the given authenticatable entity.
      */
-    public function enable(TwoFactorAuthenticatable $authenticatable, string $method = null, string $guard = 'web'): bool
+    public function enable(TwoFactorAuthenticatable $authenticatable, ?string $method = null, string $guard = 'web'): bool
     {
         try {
             $method = $method ?: $this->config['default_method'];
@@ -153,7 +153,7 @@ class TwoFactorAuthenticationService implements TwoFactorAuthenticationProvider
     /**
      * Verify a two-factor authentication code for the given authenticatable entity.
      */
-    public function verifyCode(TwoFactorAuthenticatable $authenticatable, ?string $code, string $method = null, string $guard = 'web'): bool
+    public function verifyCode(TwoFactorAuthenticatable $authenticatable, ?string $code, ?string $method = null, string $guard = 'web'): bool
     {
         if (!$this->isEnabled($authenticatable, $guard)) {
             return false;

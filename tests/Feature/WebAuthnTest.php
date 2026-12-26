@@ -419,7 +419,7 @@ class WebAuthnTest extends TestCase
         $this->assertEmpty($service->getRequiredConfig());
     }
 
-    protected function getEnvironmentSetUp($app)
+    protected function getEnvironmentSetUp($app): void
     {
         parent::getEnvironmentSetUp($app);
 

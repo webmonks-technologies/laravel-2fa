@@ -243,4 +243,20 @@ class TwoFactorAuthenticationTest extends TestCase
         expect($result)->toBeTrue();
         expect($this->twoFactorProvider->isRateLimited($user))->toBeFalse();
     }
+
+    public function test_passed_challenge_expires_after_the_session_timeout(): void
+    {
+        $user = $this->createUser();
+        $middleware = app(\WebMonks\Laravel2FA\Http\Middleware\RequiresTwoFactorAuthentication::class);
+        $passed = (fn () => $this->hasPassedTwoFactorAuth(request(), $user, 'web'));
+
+        config(['two-factor.session.timeout_minutes' => 60]);
+        session(["two_factor.web.{$user->getTwoFactorAuthenticatableId()}" => ['timestamp' => now()]]);
+
+        expect($passed->call($middleware))->toBeTrue();
+
+        $this->travel(61)->minutes();
+
+        expect($passed->call($middleware))->toBeFalse();
+    }
 }

@@ -155,7 +155,7 @@ class WebAuthnChallenge extends Model
             return 0;
         }
 
-        return $this->expires_at->diffInSeconds(now());
+        return (int) abs($this->expires_at->diffInSeconds(now()));
     }
 
     /**

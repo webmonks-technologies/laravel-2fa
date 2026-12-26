@@ -54,7 +54,7 @@ class DateTimeType extends ScalarType
         }
     }
 
-    public function parseLiteral($valueNode, array $variables = null)
+    public function parseLiteral($valueNode, ?array $variables = null)
     {
         if ($valueNode === null) {
             return null;

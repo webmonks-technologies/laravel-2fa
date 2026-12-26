@@ -457,7 +457,7 @@ class ComprehensivePerformanceBenchmarkSuite extends TestCase
                 'status' => ($throughput * 60) > 200 ? 'PASS' : 'WARN'
             ];
 
-            echo (($throughput * 60) > 200 ? '✅' : '⚠️') . " {$throughput}/sec ({$throughput * 60}/min)\n";
+            echo (($throughput * 60) > 200 ? '✅' : '⚠️') . " {$throughput}/sec (" . ($throughput * 60) . "/min)\n";
         }
     }
 

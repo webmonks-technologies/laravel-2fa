@@ -84,7 +84,7 @@ class PushProviderException extends Exception
     /**
      * Create exception for rate limiting.
      */
-    public static function rateLimited(string $provider, int $retryAfterSeconds = null): self
+    public static function rateLimited(string $provider, ?int $retryAfterSeconds = null): self
     {
         $message = "Push provider '{$provider}' rate limit exceeded";
         if ($retryAfterSeconds) {
@@ -137,7 +137,7 @@ class PushProviderException extends Exception
     /**
      * Create exception for credential verification failure.
      */
-    public static function credentialVerificationFailed(string $provider, string $reason = null): self
+    public static function credentialVerificationFailed(string $provider, ?string $reason = null): self
     {
         $message = "Push provider '{$provider}' credential verification failed";
         if ($reason) {

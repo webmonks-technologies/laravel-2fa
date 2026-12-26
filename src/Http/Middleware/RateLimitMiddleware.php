@@ -105,7 +105,7 @@ class RateLimitMiddleware
             if (count($segments) >= 3) {
                 return "rest:{$segments[1]}:{$segments[2]}";
             }
-            return "rest:{$segments[1] ?? 'unknown'}";
+            return 'rest:'.($segments[1] ?? 'unknown');
         }
 
         return 'web:' . str_replace('/', ':', $path);
