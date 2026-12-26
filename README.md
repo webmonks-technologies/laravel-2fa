@@ -7,7 +7,7 @@ Two-factor authentication for Laravel with email codes, authenticator apps, reco
 ![Laravel](https://img.shields.io/badge/Laravel-10%20to%2013-ff2d20?style=flat-square)
 ![PHP](https://img.shields.io/badge/PHP-%5E8.1-777bb4?style=flat-square)
 
-**Interactive guide:** open [`docs/index.html`](docs/index.html) in a browser, pick your Laravel version and copy the matching steps.
+**[Open the interactive guide](https://webmonks-technologies.github.io/laravel-2fa/)** to pick your Laravel version and copy the matching steps.
 
 ## Versions
 
