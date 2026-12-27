@@ -53,7 +53,7 @@ details>*+*{margin-top:.75rem}
 .about h2{margin-top:2rem}
 .cta{display:inline-block;background:var(--accent);color:var(--on);text-decoration:none;font-weight:600;padding:.55rem 1rem;border-radius:.5rem;margin-right:.75rem}
 footer{color:var(--soft);padding-block:3rem}
-</style>
+.compare{overflow-x:auto}.compare table{border-collapse:collapse;width:100%;min-width:34rem}.compare th,.compare td{text-align:left;vertical-align:top;padding:.6rem .8rem;border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent)}</style>
 </head>
 <body>
 <header>
@@ -75,31 +75,10 @@ use WebMonks\Laravel2FA\Traits\HasTwoFactorAuthentication;
 class User extends Authenticatable implements TwoFactorAuthenticatable
 {
     use HasTwoFactorAuthentication;
-}</code></pre></div></li><li><h3>Add the challenge page</h3><p>The package redirects to <code>/two-factor/challenge</code> but does not include this view.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>&lt;!-- resources/views/vendor/two-factor/challenge.blade.php --&gt;
-&lt;form method=&quot;POST&quot; action=&quot;{{ route(&#039;two-factor.check&#039;) }}&quot;&gt;
-    @csrf
-    &lt;label for=&quot;code&quot;&gt;Verification code&lt;/label&gt;
-    &lt;input id=&quot;code&quot; name=&quot;code&quot; inputmode=&quot;numeric&quot; autocomplete=&quot;one-time-code&quot; required autofocus&gt;
-    @error(&#039;code&#039;) &lt;p role=&quot;alert&quot;&gt;{{ $message }}&lt;/p&gt; @enderror
-    &lt;button&gt;Verify&lt;/button&gt;
-&lt;/form&gt;</code></pre></div></li><li><h3>Check the code</h3><p>Accepts the user's normal code or a recovery code. The built-in <code>two-factor.verify</code> route only redirects and does not check anything. For email codes, also call <code>TwoFactor::generateCode($user, "email")</code> after sign-in, because the redirect does not send one.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>// routes/web.php
-use WebMonks\Laravel2FA\Facades\TwoFactor;
-
-Route::post(&#039;/two-factor/check&#039;, function (Request $request) {
-    $request-&gt;validate([&#039;code&#039; =&gt; &#039;required|string&#039;]);
-    $user = $request-&gt;user();
-
-    if (! TwoFactor::verifyCode($user, $request-&gt;code) &amp;&amp; ! TwoFactor::verifyRecoveryCode($user, $request-&gt;code)) {
-        return back()-&gt;withErrors([&#039;code&#039; =&gt; &#039;That code is wrong or has expired.&#039;]);
-    }
-
-    session([&#039;two_factor.web.&#039;.$user-&gt;getTwoFactorAuthenticatableId() =&gt; [&#039;timestamp&#039; =&gt; now()]]);
-
-    return redirect()-&gt;intended(&#039;/&#039;);
-})-&gt;middleware(&#039;auth&#039;)-&gt;name(&#039;two-factor.check&#039;);</code></pre></div></li><li><h3>Protect routes</h3><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>Route::middleware([&#039;auth&#039;, &#039;2fa&#039;])-&gt;group(function () {
+}</code></pre></div></li><li><h3>Protect routes</h3><p>Users who turned 2FA on are sent to <code>/two-factor/challenge</code>. The page sends the code by email or SMS when that is their method, checks it and returns them to where they were going. It also takes recovery codes.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>Route::middleware([&#039;auth&#039;, &#039;2fa&#039;])-&gt;group(function () {
     Route::get(&#039;/dashboard&#039;, DashboardController::class);
 });</code></pre></div></li></ol></section>
-<section><h2>Usage</h2><details><summary>Email codes</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>TwoFactor::enable($user, &#039;email&#039;);
+<section><h2>Usage</h2><details><summary>Change the code page</summary><p>Then edit <code>resources/views/vendor/two-factor/challenge.blade.php</code>.</p><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>php artisan vendor:publish --tag=two-factor-views</code></pre></div></details><details><summary>Email codes</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>TwoFactor::enable($user, &#039;email&#039;);
 TwoFactor::generateCode($user, &#039;email&#039;);   // sends the email
 TwoFactor::verifyCode($user, $code, &#039;email&#039;);</code></pre></div></details><details><summary>Authenticator app</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>$secret = TwoFactor::generateTotpSecret($user);
 $url    = TwoFactor::getTotpQrCodeUrl($user);   // turn this into a QR code
@@ -111,9 +90,9 @@ TwoFactor::isDeviceTrusted($user, $fingerprint);
 TwoFactor::removeTrustedDevice($user, $fingerprint);</code></pre></div></details><details><summary>Manage a user from the terminal</summary><div class=code><button type=button class=copy>Copy</button><pre tabindex=0><code>php artisan two-factor:enable &quot;App\Models\User&quot; 1 --method=email
 php artisan two-factor:status &quot;App\Models\User&quot; 1
 php artisan two-factor:disable &quot;App\Models\User&quot; 1</code></pre></div></details></section>
-<section><h2>Good to know</h2><ul class=notes><li><strong>Tested:</strong> email codes, authenticator codes, recovery codes, trusted devices, rate limiting and session expiry.</li><li><strong>Not verified:</strong> SMS, WhatsApp, voice and push. Many of their tests fail at the moment, so test them with your own provider account before you rely on them.</li><li><strong>Incomplete:</strong> WebAuthn, SSO, GraphQL, webhooks, API v2 and multi-tenant billing. Their code refers to classes that are not in this repository.</li><li>A passed challenge lasts 60 minutes. Change <code>two-factor.session.timeout_minutes</code> to adjust it.</li><li>The earlier, longer documentation is in <a href="https://github.com/webmonks-technologies/laravel-2fa/blob/master/docs/REFERENCE.md">docs/REFERENCE.md</a>. It also describes the unverified and incomplete features.</li></ul></section>
-<section class=about><h2>Built by WebMonks Technologies</h2><p>We have built web apps, mobile apps and SaaS products since 2015, from Ahmedabad, India. Need help with a Laravel project?</p><p><a class=cta href="https://webmonks.in">Visit webmonks.in</a> <a href="mailto:info@webmonks.in">info@webmonks.in</a></p><p>Our other Laravel packages: <a href="https://github.com/damku999/LaraLogViewer">Laravel Log Viewer</a>, <a href="https://github.com/damku999/excptionemail">Exception Email</a>, <a href="https://github.com/damku999/exception-notifier">Exception Notifier</a>, <a href="https://github.com/damku999/laravelodoo">Laravel Odoo</a>, <a href="https://github.com/damku999/support">Webmonks Support</a>, <a href="https://github.com/damku999/laravel-api-modules">Laravel API Modules</a>.</p></section>
-<footer><p>Package PHP requirement: <code>^8.1</code>. "Tested" covers all migrations, the core service and the <code>TwoFactorAuth</code> model (28 tests). See the feature status under "Good to know".</p></footer>
+<section><h2>Good to know</h2><ul class=notes><li><strong>Tested:</strong> email codes, authenticator codes, recovery codes, trusted devices, rate limiting and session expiry.</li><li><strong>Not verified:</strong> SMS, WhatsApp, voice and push. Many of their tests fail at the moment, so test them with your own provider account before you rely on them.</li><li><strong>Incomplete:</strong> WebAuthn, SSO, GraphQL, webhooks, API v2 and multi-tenant billing. Their code refers to classes that are not in this repository.</li><li>A passed challenge lasts 60 minutes. Change <code>two-factor.session.timeout_minutes</code> to adjust it.</li><li>The earlier, longer documentation is in <a href="../docs/REFERENCE.md">docs/REFERENCE.md</a>. It also describes the unverified and incomplete features.</li></ul></section>
+<section class=about><h2>Built by WebMonks Technologies</h2><p>We have built web apps, mobile apps and SaaS products since 2015, from Ahmedabad, India. Need help with a Laravel project?</p><p><a class=cta href="https://webmonks.in">Visit webmonks.in</a> <a href="mailto:info@webmonks.in">info@webmonks.in</a></p><p>Our other Laravel packages: <a href="https://github.com/damku999/LaraLogViewer">Laravel Log Viewer</a>, <a href="https://github.com/damku999/excptionemail">Exception Email</a>, <a href="https://github.com/damku999/exception-notifier">Exception Notifier</a>, <a href="https://github.com/damku999/laravelodoo">Laravel Odoo</a>, <a href="https://github.com/damku999/support">Webmonks Support</a>, <a href="https://github.com/damku999/laravel-api-modules">Laravel API Modules</a>, <a href="https://github.com/webmonks-technologies/india-toolkit">India Toolkit</a>, <a href="https://github.com/webmonks-technologies/laravel-document-numbers">Laravel Document Numbers</a>, <a href="https://github.com/webmonks-technologies/laravel-activitylog">Laravel Activity Log</a>, <a href="https://github.com/webmonks-technologies/laravel-encrypted-api-logs">Laravel Encrypted API Logs</a>.</p></section>
+<footer><p>Package PHP requirement: <code>^8.1</code>. "Tested" covers all migrations, the core service and the <code>TwoFactorAuth</code> model and the code page. See the feature status under "Good to know".</p></footer>
 </main>
 <script>
 const pick = v => document.querySelectorAll('[data-v]').forEach(el => el.hidden = !el.dataset.v.split(' ').includes(v));

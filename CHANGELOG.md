@@ -2,6 +2,14 @@
 
 All notable changes to `webmonks/laravel-2fa` will be documented in this file.
 
+## [1.4.0] - 2026-12-27
+
+### Added
+- A working code page at `/two-factor/challenge`. It sends email and SMS codes, checks them, accepts recovery codes, can send a new code and limits guesses. You no longer need to write your own page and check route.
+
+### Removed
+- The built-in `setup`, `enable`, `disable`, `recovery`, `totp.*`, `recovery-codes.generate` and `devices.*` web routes. They did nothing, and some of them reported success. Use the `TwoFactor` facade in your own controllers.
+
 ## [1.3.0] - 2026-12-27
 
 ### Added
