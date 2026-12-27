@@ -2,6 +2,20 @@
 
 All notable changes to `webmonks/laravel-2fa` will be documented in this file.
 
+## [1.3.0] - 2026-12-27
+
+### Added
+- Laravel 13 support.
+- A new guide, also published at https://webmonks-technologies.github.io/laravel-2fa/
+
+### Fixed
+- The package installs again: requirements that do not exist on Packagist are gone.
+- All migrations run on a clean database.
+- The two-factor session now expires after the configured time.
+
+### Known limits
+- Email codes, recovery codes and trusted devices are covered by passing tests. WebAuthn, SSO and GraphQL are incomplete, and SMS, WhatsApp, voice and push need more work.
+
 ## [1.1.0] - 2025-09-25
 
 ### 🚀 Major Feature Release - Global Communication & Advanced Delivery
