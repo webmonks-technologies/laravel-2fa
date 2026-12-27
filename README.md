@@ -4,6 +4,7 @@ Two-factor authentication for Laravel with email codes, authenticator apps, reco
 
 [![Version](https://img.shields.io/packagist/v/webmonks/laravel-2fa.svg?style=flat-square)](https://packagist.org/packages/webmonks/laravel-2fa)
 [![Downloads](https://img.shields.io/packagist/dt/webmonks/laravel-2fa.svg?style=flat-square)](https://packagist.org/packages/webmonks/laravel-2fa)
+[![Stars](https://img.shields.io/github/stars/webmonks-technologies/laravel-2fa?style=flat-square&label=stars)](https://github.com/webmonks-technologies/laravel-2fa)
 ![Laravel](https://img.shields.io/badge/Laravel-10%20to%2013-ff2d20?style=flat-square)
 ![PHP](https://img.shields.io/badge/PHP-%5E8.1-777bb4?style=flat-square)
 
